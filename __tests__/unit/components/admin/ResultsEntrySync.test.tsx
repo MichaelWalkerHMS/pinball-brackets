@@ -1,0 +1,81 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import ResultsEntry from '@/app/admin/tournament/[id]/ResultsEntry'
+import { saveResult } from '@/app/admin/tournament/[id]/actions'
+import { ROUNDS } from '@/lib/bracket/constants'
+import type { Result } from '@/lib/types'
+import { server } from '../../../mocks/server'
+import { createPartialResults } from '../../../fixtures/results'
+import { mockPlayers } from '../../../fixtures/players'
+import { mockTournament } from '../../../fixtures/tournaments'
+
+const refresh = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+
+vi.mock('@/app/admin/tournament/[id]/actions', () => ({
+  saveResult: vi.fn(),
+  deleteResult: vi.fn(),
+  clearDownstreamResults: vi.fn(),
+  clearAllResults: vi.fn(),
+}))
+
+const syncedResults = createPartialResults(mockTournament.id, ROUNDS.FINALS) // final is 4-3
+const tournament = { ...mockTournament, matchplay_id: '12345' }
+const page = (results: Result[]) => (
+  <ResultsEntry tournament={tournament} players={mockPlayers} results={results} />
+)
+
+function mockSync(response: Record<string, unknown>) {
+  server.use(http.post('*/api/matchplay/results', () => HttpResponse.json(response)))
+}
+
+// Opens Finals and syncs, with router.refresh() delivering the synced results as new props
+async function syncOnFinals(before: Result[]) {
+  const user = userEvent.setup()
+  const { rerender } = render(page(before))
+  refresh.mockImplementation(() => rerender(page(syncedResults)))
+
+  await user.click(screen.getByRole('button', { name: /^Finals/ }))
+  await user.click(screen.getByRole('button', { name: /Sync from Match Play/ }))
+  await screen.findByText(/^Imported/)
+  return user
+}
+
+describe('ResultsEntry Match Play sync', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it.each([
+    ['no final was saved', syncedResults.filter((r) => r.round !== ROUNDS.FINALS)],
+    [
+      'an older score was saved',
+      syncedResults.map((r) => (r.round === ROUNDS.FINALS ? { ...r, loser_games: 1 } : r)),
+    ],
+  ])('shows the synced final score when %s', async (_, before) => {
+    mockSync({ success: true, imported: 1, skipped: 0, byRound: { Finals: 1 } })
+    const user = await syncOnFinals(before)
+
+    expect(screen.getByPlaceholderText('W')).toHaveValue(4)
+    expect(screen.getByPlaceholderText('L')).toHaveValue(3)
+
+    await user.click(screen.getByPlaceholderText('L'))
+    await user.click(document.body)
+    expect(saveResult).not.toHaveBeenCalled()
+  })
+
+  it('shows the error when only some results were saved', async () => {
+    mockSync({
+      success: false,
+      imported: 1,
+      skipped: 0,
+      byRound: { Finals: 1 },
+      error: 'Some results failed: Round 3, Position 0',
+    })
+    await syncOnFinals(syncedResults)
+
+    expect(screen.getByText(/Some results failed/)).toBeInTheDocument()
+  })
+})

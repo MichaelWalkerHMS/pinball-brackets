@@ -24,7 +24,7 @@ export async function requireAdmin() {
   // Check if user is an admin
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id, display_name, email, is_admin")
+    .select("id, display_name, is_admin")
     .eq("id", user.id)
     .single();
 

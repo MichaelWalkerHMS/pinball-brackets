@@ -1,6 +1,6 @@
 # Coding Standards
 
-Established code patterns and conventions for this project. All agents should follow these standards when writing code, and the code-review-agent should verify compliance.
+Established code patterns and conventions for this project. Follow these when writing code; `/code-review` checks them.
 
 ---
 

@@ -10,7 +10,7 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   // This will redirect if not authenticated or not an admin
-  const { profile } = await requireAdmin();
+  const { user, profile } = await requireAdmin();
 
   return (
     <div className="min-h-screen bg-[rgb(var(--color-bg-secondary))]">
@@ -54,7 +54,7 @@ export default async function AdminLayout({
             <div className="flex items-center gap-2 sm:gap-4">
               {/* Username - hide on mobile */}
               <span className="hidden sm:inline text-sm text-[rgb(var(--color-text-secondary))] truncate max-w-[150px]">
-                {profile.display_name || profile.email}
+                {profile.display_name || user.email}
               </span>
               {/* View Site - hide on mobile (available in hamburger menu) */}
               <Link

@@ -2,7 +2,7 @@
 
 A free, community-driven bracket prediction app for IFPA Pinball State Championship tournaments. Think March Madness, but for competitive pinball.
 
-[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pinball-brackets.vercel.app)
+[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://www.pinballbrackets.com)
 [![Built with Claude Code](https://img.shields.io/badge/built%20with-Claude%20Code-blueviolet)](https://claude.ai)
 
 ## About

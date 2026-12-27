@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import type { Tournament, Player, Bracket, Pick, Result } from "@/lib/types";
 import BracketView from "@/components/bracket/Bracket";
 import ResponsiveHeader from "@/components/ResponsiveHeader";
+import { getSeasonHomePath } from "@/lib/season";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -191,7 +192,7 @@ export default async function BracketEditPage({ params }: PageProps) {
       <div className="flex justify-between items-start gap-4 mb-6">
         <div className="min-w-0 flex-1">
           <Link
-            href="/"
+            href={getSeasonHomePath(tournament.start_date)}
             className="text-[rgb(var(--color-accent-primary))] hover:underline text-sm mb-2 inline-block"
           >
             <span className="hidden sm:inline">&larr; Back to Dashboard</span>

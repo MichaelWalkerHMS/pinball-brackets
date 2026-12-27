@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createMatchPlayClient, safeMatchPlayCall, mapMatchPlayGames, countResultsByRound } from '@/lib/matchplay';
 import { recalculateScores } from '@/lib/scoring';
-import { ROUND_NAMES } from '@/lib/bracket/constants';
+import { ROUND_NAMES, isValidPlayerCount, VALID_PLAYER_COUNTS } from '@/lib/bracket/constants';
+import { logger, LogContext } from '@/lib/logger';
 
 interface SyncResultsRequest {
   tournamentId: string;
@@ -92,21 +93,22 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
     );
   }
 
-  if (tournament.player_count !== 16 && tournament.player_count !== 24) {
+  if (!isValidPlayerCount(tournament.player_count)) {
     return NextResponse.json(
-      { success: false, imported: 0, skipped: 0, byRound: {}, error: 'Invalid player count (must be 16 or 24)' },
+      { success: false, imported: 0, skipped: 0, byRound: {}, error: `Invalid player count (must be ${VALID_PLAYER_COUNTS.join(' or ')})` },
       { status: 400 }
     );
   }
 
   const playerCount = tournament.player_count;
   const matchplayId = String(tournament.matchplay_id);
+  const logData = { tournamentId, matchplayId };
 
   // Fetch completed games and players from Match Play with standardized error handling
   // Note: Client is created inside lambdas so constructor errors are caught by the wrapper
   const [gamesResult, playersResult] = await Promise.all([
-    safeMatchPlayCall(() => createMatchPlayClient().getCompletedGames(matchplayId), 'fetch games'),
-    safeMatchPlayCall(() => createMatchPlayClient().getTournamentWithPlayers(matchplayId), 'fetch players'),
+    safeMatchPlayCall(() => createMatchPlayClient().getCompletedGames(matchplayId), 'fetch games', logData),
+    safeMatchPlayCall(() => createMatchPlayClient().getTournamentWithPlayers(matchplayId), 'fetch players', logData),
   ]);
 
   if (!gamesResult.success) {
@@ -148,7 +150,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
   }
 
   // Save results to database (upsert to handle re-syncs)
-  let importedCount = 0;
+  const imported: typeof results = [];
   const errors: string[] = [];
 
   for (const result of results) {
@@ -168,21 +170,30 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
     );
 
     if (upsertError) {
-      errors.push(`Round ${result.round}, Position ${result.match_position}: ${upsertError.message}`);
+      logger.error(LogContext.MATCH_PLAY, 'Failed to save synced result', {
+        tournamentId,
+        round: result.round,
+        matchPosition: result.match_position,
+        error: upsertError,
+      });
+      errors.push(`${ROUND_NAMES[result.round]} match ${result.match_position + 1}`);
     } else {
-      importedCount++;
+      imported.push(result);
     }
   }
 
   // If tournament was upcoming and we imported results, transition to in_progress
-  if (tournament.status === 'upcoming' && importedCount > 0) {
+  if (tournament.status === 'upcoming' && imported.length > 0) {
     const { error: statusError } = await supabase
       .from('tournaments')
       .update({ status: 'in_progress' })
       .eq('id', tournamentId);
 
     if (statusError) {
-      console.warn('Failed to transition tournament status to in_progress:', statusError.message);
+      logger.warn(LogContext.MATCH_PLAY, 'Failed to transition tournament to in_progress', {
+        tournamentId,
+        error: statusError,
+      });
     }
   }
 
@@ -190,7 +201,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
   await recalculateScores(tournamentId);
 
   // Build response with counts by round
-  const roundCounts = countResultsByRound(results);
+  const roundCounts = countResultsByRound(imported);
   const byRound: Record<string, number> = {};
   for (const [round, count] of Object.entries(roundCounts)) {
     const roundName = ROUND_NAMES[parseInt(round)] || `Round ${round}`;
@@ -201,9 +212,9 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
 
   return NextResponse.json({
     success: errors.length === 0,
-    imported: importedCount,
+    imported: imported.length,
     skipped: skipped.length,
     byRound,
-    error: errors.length > 0 ? `Some results failed: ${errors.join('; ')}` : undefined,
+    error: errors.length > 0 ? `Some results could not be saved: ${errors.join(', ')}` : undefined,
   });
 }

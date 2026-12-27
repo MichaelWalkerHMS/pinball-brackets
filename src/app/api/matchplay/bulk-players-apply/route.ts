@@ -6,6 +6,7 @@ import {
   MatchPlayError,
 } from "@/lib/matchplay";
 import { revalidatePath } from "next/cache";
+import { logger, LogContext } from "@/lib/logger";
 
 interface TournamentToApply {
   tournamentId: string;
@@ -217,7 +218,10 @@ export async function POST(
       .eq("tournament_id", tournamentId);
 
     if (deleteError) {
-      console.error("Error deleting existing players:", deleteError);
+      logger.error(LogContext.MATCH_PLAY, "Failed to delete existing players", {
+        tournamentId,
+        error: deleteError,
+      });
       results.push({
         tournamentId,
         tournamentName: tournament.name,
@@ -241,7 +245,10 @@ export async function POST(
       .insert(playersToInsert);
 
     if (insertError) {
-      console.error("Error inserting players:", insertError);
+      logger.error(LogContext.MATCH_PLAY, "Failed to insert players", {
+        tournamentId,
+        error: insertError,
+      });
       results.push({
         tournamentId,
         tournamentName: tournament.name,

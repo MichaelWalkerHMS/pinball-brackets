@@ -194,7 +194,7 @@ describe("MyBracketsTable", () => {
     it("renders empty state message", () => {
       render(<MyBracketsTable brackets={[]} />);
 
-      expect(screen.getByText("You haven't created any brackets yet.")).toBeInTheDocument();
+      expect(screen.getByText("You haven't created any brackets yet this year.")).toBeInTheDocument();
       expect(screen.getByText("Use the form below to create your first bracket!")).toBeInTheDocument();
     });
 

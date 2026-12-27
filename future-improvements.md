@@ -48,10 +48,6 @@ Home shows the current season and `/last-year` shows the one before it, so on Ju
 **Added:** 2026-10-06 (Matchup Analysis PR) | **Files:** `src/app/api/ifpa/head-to-head/route.ts`
 The route is intentionally public and accepts any IFPA ID. The 6h fetch cache only helps for repeated pairs, so a script that cycles through IDs could use up our IFPA key's quota. Add per-IP limiting (or a Vercel firewall rule) if abuse shows up. Deferred: no abuse seen yet, and serverless rate limiting needs a shared store.
 
-### [HIGH] Editing the final deletes the 3rd/4th place result
-**Added:** 2026-12-27 (Finals score fix PR) | **Files:** `src/app/admin/tournament/[id]/ResultsEntry.tsx`, `src/app/admin/tournament/[id]/actions.ts`
-Consolation is round 5 and the final is round 4, so changing the final counts consolation as a "later round" and clears it after a confirm prompt. Don't treat consolation as downstream of the final, in both `hasDownstreamResults` and `clearDownstreamResults`. Canceling the prompt also leaves the unsaved score in the boxes. Deferred: existing behavior, separate from the score box bug.
-
 ### [MEDIUM] Reject final scores where the loser has as many games as the winner
 **Added:** 2026-12-27 (Finals score fix PR) | **Files:** `src/app/admin/tournament/[id]/ResultsEntry.tsx`, `src/app/admin/tournament/[id]/actions.ts`
 Each score is range-checked alone, so 2-3 or 3-3 can be saved and used in the tiebreaker. Require winner games > loser games in `getScoreError` and `saveResult`. Deferred: existing behavior, found in the last review round.

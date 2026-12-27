@@ -244,6 +244,8 @@ export default function ResultsEntry({
 
   // Check if any downstream results exist
   function hasDownstreamResults(round: number): boolean {
+    // The 3rd place match is numbered after the final but is fed by the semifinals
+    if (round >= ROUNDS.FINALS) return false;
     return results.some((r) => r.round > round);
   }
 

@@ -1,0 +1,57 @@
+name: Apply database changes to dev
+
+# Runs the migrations that DEV doesn't have yet. It starts by itself when one reaches
+# main. To try a branch's migration on its preview first, run it by hand from the
+# Actions tab with that branch's name. Production is never touched.
+#
+# Uses the same DEV_DB_URL and dev-database environment as export-schema.yml. The
+# workflow itself always comes from main, and only SQL files are taken from the branch.
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch with the migration
+        default: main
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: apply-migrations
+
+jobs:
+  apply:
+    name: Apply
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: dev-database
+    steps:
+      - name: Check this is DEV
+        env:
+          DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
+        run: |
+          case "$DEV_DB_URL" in
+            *nsmositomvtlhxkghchr*) ;;
+            *) echo "::error::DEV_DB_URL is missing or isn't the DEV database"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.branch || 'main' }}
+          path: branch
+          persist-credentials: false
+
+      # Real .sql files only, so a branch can't bring its own settings or links to other files
+      - name: Collect the migrations
+        run: |
+          mkdir -p work/supabase/migrations
+          find branch/supabase/migrations -maxdepth 1 -type f -name '*.sql' -exec cp {} work/supabase/migrations/ \;
+          echo 'project_id = "dev"' > work/supabase/config.toml
+
+      - name: Apply the new ones
+        env:
+          DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
+        run: npx --yes supabase@2.122.1 db push --yes --workdir work --db-url "$DEV_DB_URL"

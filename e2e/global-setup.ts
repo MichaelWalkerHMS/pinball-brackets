@@ -1,16 +1,14 @@
 import { createClient } from '@supabase/supabase-js'
-import * as dotenv from 'dotenv'
-import path from 'path'
 
 // The only database these tests may touch. Setup deletes every tournament result.
 const DEV_SUPABASE_HOST = 'nsmositomvtlhxkghchr.supabase.co'
 
 /**
- * Throw unless the URL points at the dev database.
+ * Throw unless the URL is set and points at the dev database.
  * The URL itself is left out of the error because CI logs are public.
  */
-function assertDevDatabase(supabaseUrl: string): void {
-  if (!URL.canParse(supabaseUrl) || new URL(supabaseUrl).host !== DEV_SUPABASE_HOST) {
+function assertDevDatabase(supabaseUrl: string | undefined): asserts supabaseUrl is string {
+  if (!supabaseUrl || !URL.canParse(supabaseUrl) || new URL(supabaseUrl).host !== DEV_SUPABASE_HOST) {
     throw new Error(
       'Refusing to run E2E tests: NEXT_PUBLIC_SUPABASE_URL is not the dev database ' +
       `(expected https://${DEV_SUPABASE_HOST}).`
@@ -34,27 +32,21 @@ function getTestUserIds(): string[] {
 }
 
 export default async function globalSetup() {
-  // Load test environment variables
-  dotenv.config({ path: path.resolve(process.cwd(), '.env.test') })
-
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY
   const testUserIds = getTestUserIds()
 
-  if (supabaseUrl) {
-    assertDevDatabase(supabaseUrl)
-  }
+  assertDevDatabase(supabaseUrl)
 
-  if (!supabaseUrl || !supabaseServiceKey || testUserIds.length === 0) {
+  if (!supabaseServiceKey || testUserIds.length === 0) {
     if (process.env.CI) {
       throw new Error(
-        'Missing E2E secrets: need NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_KEY and E2E_TEST_USER_ID'
+        'Missing E2E secrets: need SUPABASE_SERVICE_KEY and E2E_TEST_USER_ID'
       )
     }
     console.warn(
       'Skipping test user cleanup - missing environment variables.\n' +
       'For full E2E tests, ensure .env.test contains:\n' +
-      '- NEXT_PUBLIC_SUPABASE_URL\n' +
       '- SUPABASE_SERVICE_KEY\n' +
       '- E2E_TEST_USER_ID_0 (and _1, _2, etc. for parallel workers)'
     )
@@ -95,5 +87,20 @@ export default async function globalSetup() {
     console.warn('Warning: Could not clear tournament results:', clearError.message)
   } else {
     console.log('Tournament results cleared successfully')
+
+    // Reset the cached scores too, or brackets keep points from the deleted results.
+    // With no results, these are the values recalculateScores() would save.
+    const { error: scoresError } = await supabase
+      .from('brackets')
+      .update({ score: 0, correct_champion: null, game_score_diff: null, total_correct: 0 })
+      .or('score.neq.0,total_correct.neq.0,correct_champion.not.is.null,game_score_diff.not.is.null')
+    const { error: picksError } = await supabase
+      .from('picks')
+      .update({ is_correct: null })
+      .not('is_correct', 'is', null)
+
+    if (scoresError || picksError) {
+      console.warn('Warning: Could not reset cached scores:', (scoresError ?? picksError)?.message)
+    }
   }
 }

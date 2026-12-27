@@ -104,12 +104,5 @@ jobs:
           E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
           E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
 
-      # Screenshots only: this repo is public, so anyone signed in to GitHub can
-      # download artifacts, and traces record passwords and session tokens.
-      - name: Upload failure screenshots
-        uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: test-screenshots
-          path: test-results/**/*.png
-          retention-days: 7
+      # No screenshots or traces are uploaded: this repo is public, and they
+      # show the test accounts' emails and passwords. Failures are in the job log.

@@ -1,4 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
+import * as dotenv from 'dotenv'
+import path from 'path'
+
+// Load .env.test here so the dev server started below inherits it (it wins over
+// .env.local) and the app uses the same database that global setup checks
+dotenv.config({ path: path.resolve(process.cwd(), '.env.test') })
 
 // Full browser matrix for local testing
 const allBrowsers = [
@@ -28,9 +34,9 @@ export default defineConfig({
 
   use: {
     baseURL: 'http://localhost:3000',
-    // Traces record typed passwords, so never create them in CI (public repo)
+    // Off in CI: the repo is public, and these record passwords and account emails
     trace: process.env.CI ? 'off' : 'on-first-retry',
-    screenshot: 'only-on-failure',
+    screenshot: process.env.CI ? 'off' : 'only-on-failure',
   },
 
   projects: process.env.CI ? ciBrowsers : allBrowsers,

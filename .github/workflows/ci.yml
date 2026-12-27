@@ -62,16 +62,20 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-  # Temporarily disabled: e2e/fixtures/auth.ts expects per-worker secrets
-  # (E2E_TEST_EMAIL_0, E2E_TEST_PASSWORD_0, E2E_TEST_USER_ID_0, E2E_ADMIN_EMAIL,
-  # E2E_ADMIN_PASSWORD) but the repo still has the old single-account secrets,
-  # so every logged-in test fails. Remove `if: false` once the secrets are added.
+  # Runs against the shared DEV database: e2e/global-setup.ts deletes every
+  # tournament result there, and refuses to run against any other database.
   e2e-tests:
     name: E2E Tests
-    if: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Pull requests from forks can't read the secrets, so skip them
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # Playwright 1.57 can't install browsers on Ubuntu 26.04, now ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: [typecheck, unit-tests]  # Run after type check and unit tests pass
+    # All runs share one database and one test user, so run one at a time
+    concurrency:
+      group: e2e-dev-database
+      queue: max
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -94,22 +98,12 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
-          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
-          E2E_TEST_USER_ID: ${{ secrets.E2E_TEST_USER_ID }}
+          # CI uses one worker, so it only needs the worker 0 account
+          E2E_TEST_EMAIL_0: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD_0: ${{ secrets.E2E_TEST_PASSWORD }}
+          E2E_TEST_USER_ID_0: ${{ secrets.E2E_TEST_USER_ID }}
+          E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+          E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
 
-      - name: Upload Playwright report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
-
-      - name: Upload test screenshots
-        uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: test-results
-          path: test-results/
-          retention-days: 7
+      # No screenshots or traces are uploaded: this repo is public, and they
+      # show the test accounts' emails and passwords. Failures are in the job log.

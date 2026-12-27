@@ -36,6 +36,10 @@ Consolation is round 5 and the final is round 4, so changing the final counts co
 **Added:** 2026-12-27 (Finals score fix PR) | **Files:** `src/app/admin/tournament/[id]/ResultsEntry.tsx`, `src/app/admin/tournament/[id]/actions.ts`
 Each score is range-checked alone, so 2-3 or 3-3 can be saved and used in the tiebreaker. Require winner games > loser games in `getScoreError` and `saveResult`. Deferred: existing behavior, found in the last review round.
 
+### [MEDIUM] Half-entered final score is dropped quietly on a round switch
+**Added:** 2026-12-27 (Finals score fix PR) | **Files:** `src/app/admin/tournament/[id]/ResultsEntry.tsx`
+Typing only one score and then clicking another round tab discards it, and the error disappears with the row. Keep a notice visible after the switch, or block the switch. Deferred: nothing wrong is saved, and a notice that outlives the row was confusing on returning to Finals.
+
 ### [MEDIUM] Add Unit Tests for Bulk Player Sync API Routes
 **Added:** 2026-01-15 (PR #54) | **Files:** `src/app/api/matchplay/bulk-players-preview/route.ts`, `src/app/api/matchplay/bulk-players-apply/route.ts`
 These routes delete and re-insert players but have no tests. Cover the admin check, request validation, failure handling, re-validation against Match Play, and the seeding change log when brackets exist. Deferred: the mapping and diff logic is already tested in `matchplay-playerMapper.test.ts`.

@@ -100,6 +100,19 @@ describe('ResultsEntry final score', () => {
     )
   })
 
+  it('keeps the saved score when a winner is picked with a box left blank', async () => {
+    const user = renderResults()
+    await openRound(user, /^Finals/)
+
+    await user.clear(loserBox())
+    await user.click(screen.getByRole('button', { name: /Player 2$/ }))
+
+    expect(saveResult).toHaveBeenCalledExactlyOnceWith(
+      mockTournament.id, ROUNDS.FINALS, 0, 2, 1, 4, 3
+    )
+    expect(loserBox()).toHaveValue(3)
+  })
+
   it('resets the boxes when the saved result changes underneath them', async () => {
     const user = renderResults()
     await openRound(user, /^Finals/)

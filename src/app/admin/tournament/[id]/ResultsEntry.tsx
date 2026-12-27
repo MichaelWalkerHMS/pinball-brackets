@@ -556,7 +556,7 @@ function MatchResultInput({
   const [winnerGames, setWinnerGames] = useState(savedWinnerGames);
   const [loserGames, setLoserGames] = useState(savedLoserGames);
 
-  // When a saved score changes (e.g. after a sync), show it in its box. Each box
+  // When a saved score changes (e.g. the result is cleared), update its box. Each box
   // is handled separately so saving one doesn't discard typing in the other.
   const [prevSaved, setPrevSaved] = useState({ savedWinnerGames, savedLoserGames });
   if (
@@ -575,6 +575,13 @@ function MatchResultInput({
     if (!canEnterResult || isSaving) return;
 
     const loserSeed = winnerSeed === topSeed ? bottomSeed! : topSeed!;
+    if (winnerGames === undefined || loserGames === undefined) {
+      // A half-filled score isn't valid, so go back to the saved one
+      setWinnerGames(savedWinnerGames);
+      setLoserGames(savedLoserGames);
+      onSave(position, winnerSeed, loserSeed, savedWinnerGames, savedLoserGames);
+      return;
+    }
     onSave(position, winnerSeed, loserSeed, winnerGames, loserGames);
   }
 

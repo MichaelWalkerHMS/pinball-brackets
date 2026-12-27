@@ -53,16 +53,16 @@ This year, I had some time over Christmas break and decided to give Claude Code 
    npm install
    ```
 
-3. Set up environment variables
+3. Start a private database, with test accounts and tournaments (needs [Docker](https://www.docker.com/))
    ```bash
-   cp .env.example .env.local
+   npm run db:start
    ```
-   Fill in your Supabase credentials in `.env.local`
 
-4. Run the development server
+4. Run the development server on it
    ```bash
-   npm run dev
+   npm run dev:private
    ```
+   To use your own Supabase project instead, copy `.env.example` to `.env.local`, fill it in, and run `npm run dev`
 
 5. Open [http://localhost:3000](http://localhost:3000)
 
@@ -70,15 +70,19 @@ This year, I had some time over Christmas break and decided to give Claude Code 
 
 | Command | Description |
 |---------|-------------|
-| `npm run dev` | Start development server |
+| `npm run db:start` | Start a private database, or reset it |
+| `npm run db:stop` | Stop it and delete its data |
+| `npm run dev:private` | Start development server on the private database |
+| `npm run dev` | Start development server on the database in `.env.local` |
 | `npm run build` | Build for production |
 | `npm run start` | Start production server |
 | `npm run lint` | Run ESLint |
 | `npm test` | Run unit tests |
 | `npm run test:watch` | Run tests in watch mode |
 | `npm run test:coverage` | Run tests with coverage |
-| `npm run test:e2e` | Run Playwright E2E tests |
-| `npm run test:e2e:ui` | Run E2E tests with UI |
+| `npm run test:db` | Run database tests (needs `npm run db:start`) |
+| `npm run test:e2e` | Run browser tests (needs `npm run db:start`) |
+| `npm run test:e2e:ui` | Run browser tests with UI |
 
 ## Scoring
 

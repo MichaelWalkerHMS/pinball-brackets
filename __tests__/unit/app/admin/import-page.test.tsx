@@ -92,6 +92,13 @@ describe('ImportTournamentsPage', () => {
     expect(screen.getByText(/You pasted Ohio, but the name says Michigan/)).toBeInTheDocument()
   })
 
+  it('shows why the server refused', async () => {
+    vi.mocked(previewTournamentImport).mockResolvedValue({ error: 'Not authenticated' })
+    await preview(link(1))
+
+    expect(screen.getByText('Not authenticated')).toBeInTheDocument()
+  })
+
   it('keeps a failed import available to try again', async () => {
     vi.mocked(importTournament).mockRejectedValueOnce(new Error('offline'))
     await preview(link(1))

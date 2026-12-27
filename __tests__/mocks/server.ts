@@ -1,5 +1,4 @@
 import { setupServer } from 'msw/node'
-import { handlers } from './handlers'
 
-// Create MSW server with default handlers
-export const server = setupServer(...handlers)
+// Each test adds the responses it needs with server.use()
+export const server = setupServer()

@@ -15,12 +15,17 @@ interface ImportRow {
 }
 
 const FETCH_DELAY_MS = 1500; // Delay between Match Play calls to avoid rate limiting
-const CONNECTION_PROBLEM = {
-  status: "problem",
-  message: "Couldn't reach the server. Try again.",
-} as const;
-
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Turn a refusal or a lost connection into a problem that shows on the row */
+async function askServer<T extends { status: string }>(request: Promise<T | { error: string }>) {
+  try {
+    const result = await request;
+    return "error" in result ? { status: "problem" as const, message: result.error } : result;
+  } catch {
+    return { status: "problem" as const, message: "Couldn't reach the server. Try again." };
+  }
+}
 
 /** A row that can still be imported, including one whose last attempt failed */
 function canImport(row: ImportRow): boolean {
@@ -51,9 +56,7 @@ export default function ImportTournamentsPage() {
 
     for (const [i, link] of parsed.links.entries()) {
       setProgress(`Checking ${i + 1} of ${parsed.links.length}...`);
-      const preview = await previewTournamentImport(link.matchplayId).catch(
-        () => CONNECTION_PROBLEM
-      );
+      const preview = await askServer(previewTournamentImport(link.matchplayId));
       const nameState = preview.status === "ready" ? preview.draft.state : null;
       if (preview.status === "ready" && link.state && nameState && link.state !== nameState) {
         preview.draft.warnings.push(
@@ -81,9 +84,7 @@ export default function ImportTournamentsPage() {
   async function handleImport() {
     for (const [i, row] of selected.entries()) {
       setProgress(`Importing ${i + 1} of ${selected.length}...`);
-      const outcome = await importTournament(row.matchplayId, row.state).catch(
-        () => CONNECTION_PROBLEM
-      );
+      const outcome = await askServer(importTournament(row.matchplayId, row.state));
       updateRow(row.matchplayId, { outcome });
       if (i < selected.length - 1) await sleep(FETCH_DELAY_MS);
     }

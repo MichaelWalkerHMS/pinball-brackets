@@ -81,8 +81,8 @@ describe('access', () => {
     session.user = user
     isAdmin = admin
 
-    expect(await previewTournamentImport('101')).toEqual({ status: 'problem', message })
-    expect(await importTournament('101', 'Michigan')).toEqual({ status: 'problem', message })
+    expect(await previewTournamentImport('101')).toEqual({ error: message })
+    expect(await importTournament('101', 'Michigan')).toEqual({ error: message })
     expect(matchPlayCalls).toBe(0)
     expect(inserted).toEqual({})
   })

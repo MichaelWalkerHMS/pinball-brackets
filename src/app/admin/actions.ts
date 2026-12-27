@@ -334,10 +334,12 @@ async function loadImport(matchplayId: string): Promise<ImportPreview> {
 /**
  * Show what importing a Match Play tournament would create, without saving anything
  */
-export async function previewTournamentImport(matchplayId: string): Promise<ImportPreview> {
+export async function previewTournamentImport(
+  matchplayId: string
+): Promise<ImportPreview | { error: string }> {
   const auth = await requireAdmin();
   if ("error" in auth) {
-    return { status: "problem", message: auth.error };
+    return { error: auth.error };
   }
 
   return loadImport(matchplayId);
@@ -351,10 +353,10 @@ export async function previewTournamentImport(matchplayId: string): Promise<Impo
 export async function importTournament(
   matchplayId: string,
   state: string
-): Promise<ImportOutcome> {
+): Promise<ImportOutcome | { error: string }> {
   const auth = await requireAdmin();
   if ("error" in auth) {
-    return { status: "problem", message: auth.error };
+    return { error: auth.error };
   }
 
   if (!STATES.includes(state)) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, type FocusEvent } from "react";
+import { useState, useMemo, useEffect, useTransition, type FocusEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { Tournament, Player, Result } from "@/lib/types";
 import {
@@ -37,6 +37,11 @@ export default function ResultsEntry({
 }: ResultsEntryProps) {
   const router = useRouter();
   const [results, setResults] = useState(initialResults);
+
+  // Sync local state when props change (e.g., after router.refresh())
+  useEffect(() => {
+    setResults(initialResults);
+  }, [initialResults]);
   // Default to first available round (OPENING for 24-player, R16 for 16-player)
   const [activeRound, setActiveRound] = useState<number>(
     tournament.player_count === 16 ? ROUNDS.ROUND_OF_16 : ROUNDS.OPENING
@@ -45,13 +50,17 @@ export default function ResultsEntry({
   const [error, setError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
+  // Part of each row's key, so a sync also drops unsaved numbers from the score boxes
+  const [syncCount, setSyncCount] = useState(0);
+  // True until refreshed results arrive, so nobody edits against the old ones
+  const [refreshing, startRefresh] = useTransition();
   const [clearing, setClearing] = useState(false);
 
   const hasMatchPlayId = !!tournament.matchplay_id;
   const hasResults = results.length > 0;
 
   async function handleSyncFromMatchPlay() {
-    if (!hasMatchPlayId || syncing) return;
+    if (!hasMatchPlayId || syncing || refreshing) return;
 
     setSyncing(true);
     setError(null);
@@ -74,8 +83,11 @@ export default function ResultsEntry({
           skipped: data.skipped,
           byRound: data.byRound,
         });
-        // Full page reload to show updated results
-        window.location.reload();
+        setSyncCount((count) => count + 1);
+        // A sync can save some results and fail on others
+        if (data.error) setError(data.error);
+        // Refresh server data - useEffect will sync local state
+        startRefresh(() => router.refresh());
       }
     } catch {
       setError('Failed to connect to server');
@@ -85,7 +97,7 @@ export default function ResultsEntry({
   }
 
   async function handleClearAllResults() {
-    if (clearing || !hasResults) return;
+    if (clearing || refreshing || !hasResults) return;
 
     const confirmed = confirm(
       `Are you sure you want to clear all ${results.length} results? This action cannot be undone.`
@@ -384,10 +396,19 @@ export default function ResultsEntry({
                 Sync results from Match Play Events
               </p>
               {syncResult && (
-                <p className="text-sm text-[rgb(var(--color-success-text))] mt-1">
-                  Imported {syncResult.imported} result{syncResult.imported !== 1 ? 's' : ''}
-                  {syncResult.skipped > 0 && ` (${syncResult.skipped} skipped)`}
-                </p>
+                <div className="text-sm text-[rgb(var(--color-success-text))] mt-1">
+                  <p>
+                    Imported {syncResult.imported} result{syncResult.imported !== 1 ? 's' : ''}
+                    {syncResult.skipped > 0 && ` (${syncResult.skipped} skipped)`}
+                  </p>
+                  {Object.keys(syncResult.byRound).length > 0 && (
+                    <p className="text-xs opacity-75 mt-0.5">
+                      {Object.entries(syncResult.byRound).map(([round, count]) =>
+                        `${round}: ${count}`
+                      ).join(' · ')}
+                    </p>
+                  )}
+                </div>
               )}
             </>
           ) : (
@@ -399,10 +420,10 @@ export default function ResultsEntry({
         {hasMatchPlayId && (
           <button
             onClick={handleSyncFromMatchPlay}
-            disabled={syncing}
+            disabled={syncing || refreshing}
             className="px-4 py-2 bg-[rgb(var(--color-accent-primary))] text-white rounded-lg hover:bg-[rgb(var(--color-accent-hover))] font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            {syncing ? (
+            {syncing || refreshing ? (
               <>
                 <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -423,7 +444,7 @@ export default function ResultsEntry({
         {hasResults && (
           <button
             onClick={handleClearAllResults}
-            disabled={clearing}
+            disabled={clearing || syncing || refreshing}
             className="px-4 py-2 bg-[rgb(var(--color-error-bg))] text-[rgb(var(--color-error-text))] rounded-lg hover:bg-[rgb(var(--color-error-bg-light))] font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 border border-[rgb(var(--color-error-border))]"
           >
             {clearing ? (
@@ -492,12 +513,15 @@ export default function ResultsEntry({
           </p>
         </div>
 
-        <div className="divide-y divide-[rgb(var(--color-border-primary))]">
+        <fieldset
+          disabled={syncing || refreshing}
+          className="divide-y divide-[rgb(var(--color-border-primary))]"
+        >
           {Array.from({ length: MATCHES_PER_ROUND[activeRound] }).map(
             (_, position) => (
               <MatchResultInput
                 // Include the round so rows (and their score boxes) aren't reused across rounds
-                key={getPickKey(activeRound, position)}
+                key={`${syncCount}-${getPickKey(activeRound, position)}`}
                 position={position}
                 round={activeRound}
                 participants={getMatchParticipants(activeRound, position)}
@@ -512,7 +536,7 @@ export default function ResultsEntry({
               />
             )
           )}
-        </div>
+        </fieldset>
       </div>
     </div>
   );

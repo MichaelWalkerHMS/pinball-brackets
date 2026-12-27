@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { logger, LogContext } from "@/lib/logger";
 
 export async function deleteFeedback(id: string) {
   if (!id) {
@@ -16,7 +17,7 @@ export async function deleteFeedback(id: string) {
     .eq("id", id);
 
   if (error) {
-    console.error("Failed to delete feedback:", error.message);
+    logger.error(LogContext.FEEDBACK, "Failed to delete feedback", { id, error });
     return { error: "Failed to delete feedback. Please try again." };
   }
 

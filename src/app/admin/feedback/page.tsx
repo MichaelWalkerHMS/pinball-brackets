@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import type { Feedback } from "@/lib/types";
 import FeedbackList from "./FeedbackList";
+import { logger, LogContext } from "@/lib/logger";
 
 export default async function AdminFeedbackPage() {
   const supabase = await createClient();
@@ -12,7 +13,7 @@ export default async function AdminFeedbackPage() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Failed to fetch feedback:", error.message);
+    logger.error(LogContext.FEEDBACK, "Failed to fetch feedback", { error });
   }
 
   const typedFeedback = (feedback || []) as Feedback[];

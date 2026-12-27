@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { calculateBracketScore } from './calculateScore';
 import { Pick, Result, ScoringConfig } from '../types';
+import { logger, LogContext } from '@/lib/logger';
 
 interface BracketWithPicks {
   id: string;
@@ -29,7 +30,7 @@ export async function recalculateScores(
     .single();
 
   if (tournamentError || !tournament) {
-    console.error('Error fetching tournament:', tournamentError);
+    logger.error(LogContext.SCORING, 'Failed to fetch tournament', { tournamentId, error: tournamentError });
     return { success: false, error: 'Tournament not found' };
   }
 
@@ -42,7 +43,7 @@ export async function recalculateScores(
     .eq('tournament_id', tournamentId);
 
   if (resultsError) {
-    console.error('Error fetching results:', resultsError);
+    logger.error(LogContext.SCORING, 'Failed to fetch results', { tournamentId, error: resultsError });
     return { success: false, error: 'Failed to fetch results' };
   }
 
@@ -58,7 +59,7 @@ export async function recalculateScores(
     .eq('tournament_id', tournamentId);
 
   if (bracketsError) {
-    console.error('Error fetching brackets:', bracketsError);
+    logger.error(LogContext.SCORING, 'Failed to fetch brackets', { tournamentId, error: bracketsError });
     return { success: false, error: 'Failed to fetch brackets' };
   }
 
@@ -162,7 +163,10 @@ export async function recalculateScores(
   // Check for any errors
   const errors = allResults.filter((r) => r.error);
   if (errors.length > 0) {
-    console.error('Errors updating records:', errors);
+    logger.error(LogContext.SCORING, 'Failed to update records', {
+      tournamentId,
+      errors: errors.map((r) => r.error),
+    });
     return { success: false, error: `Failed to update ${errors.length} records` };
   }
 

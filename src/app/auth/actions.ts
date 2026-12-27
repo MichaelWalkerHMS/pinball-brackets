@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { logger, LogContext } from "@/lib/logger";
 
 /**
  * Server Actions for authentication.
@@ -38,7 +39,10 @@ export async function signUp(formData: FormData) {
 
     if (profileError) {
       // Log but don't fail signup - user can update name later
-      console.error("Failed to update display name:", profileError.message);
+      logger.error(LogContext.AUTH, "Failed to update display name", {
+        userId: data.user.id,
+        error: profileError,
+      });
     }
   }
 

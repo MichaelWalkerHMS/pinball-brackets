@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createIfpaClient, buildHeadToHead } from "@/lib/ifpa";
+import { logger, LogContext } from "@/lib/logger";
 
 const IFPA_ID_PATTERN = /^\d{1,9}$/;
 
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
       // IFPA returns 400 if either ID is unknown; still show the valid player's stats
       player1Id !== null && player2Id !== null
         ? client.getPvp(player1Id, player2Id).catch((err) => {
-            console.error("[IFPA] pvp lookup failed:", err);
+            logger.error(LogContext.IFPA, "PvP lookup failed", { player1Id, player2Id, error: err });
             return null;
           })
         : null,
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(buildHeadToHead(player1Id, player2Id, players, pvp));
   } catch (err) {
     // IFPA error text can echo request details, so log it rather than returning it
-    console.error("[IFPA] head-to-head failed:", err);
+    logger.error(LogContext.IFPA, "Head-to-head failed", { player1Id, player2Id, error: err });
     return NextResponse.json({ error: "Failed to load IFPA data" }, { status: 502 });
   }
 }

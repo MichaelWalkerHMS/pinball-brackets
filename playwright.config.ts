@@ -1,4 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
+import * as dotenv from 'dotenv'
+import path from 'path'
+
+// Load .env.test here so the dev server started below inherits it (it wins over
+// .env.local) and the app uses the same database that global setup checks
+dotenv.config({ path: path.resolve(process.cwd(), '.env.test') })
 
 // Full browser matrix for local testing
 const allBrowsers = [
@@ -22,14 +28,16 @@ export default defineConfig({
   // Each worker gets its own test user account to avoid session conflicts
   // Requires E2E_TEST_EMAIL_0, E2E_TEST_EMAIL_1, etc. in .env.test
   workers: process.env.CI ? 1 : 4,
-  reporter: process.env.CI ? 'github' : 'html',
+  // In CI, 'list' prints each result as it happens, so a run that times out still shows what failed
+  reporter: process.env.CI ? [['list'], ['github']] : 'html',
 
   globalSetup: './e2e/global-setup.ts',
 
   use: {
     baseURL: 'http://localhost:3000',
-    trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
+    // Off in CI: the repo is public, and these record passwords and account emails
+    trace: process.env.CI ? 'off' : 'on-first-retry',
+    screenshot: process.env.CI ? 'off' : 'only-on-failure',
   },
 
   projects: process.env.CI ? ciBrowsers : allBrowsers,
@@ -39,7 +47,8 @@ export default defineConfig({
     // CI (Linux) can use Turbopack without issues
     command: process.env.CI ? 'npx next dev' : 'npx next dev --webpack',
     url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
+    // A server that's already running could be using another database
+    reuseExistingServer: false,
     timeout: 120000,
   },
 })

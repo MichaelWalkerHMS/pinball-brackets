@@ -496,7 +496,8 @@ export default function ResultsEntry({
           {Array.from({ length: MATCHES_PER_ROUND[activeRound] }).map(
             (_, position) => (
               <MatchResultInput
-                key={position}
+                // Include the round so rows (and their score boxes) aren't reused across rounds
+                key={getPickKey(activeRound, position)}
                 position={position}
                 round={activeRound}
                 participants={getMatchParticipants(activeRound, position)}
@@ -546,12 +547,26 @@ function MatchResultInput({
   isFinal,
 }: MatchResultInputProps) {
   const { topSeed, bottomSeed } = participants;
-  const [winnerGames, setWinnerGames] = useState<number | undefined>(
-    existingResult?.winner_games
-  );
-  const [loserGames, setLoserGames] = useState<number | undefined>(
-    existingResult?.loser_games
-  );
+  // A winner always has at least 1 game, so 0 (or null) means no score was recorded
+  const savedWinnerGames = existingResult?.winner_games || undefined;
+  const savedLoserGames =
+    savedWinnerGames === undefined
+      ? undefined
+      : (existingResult?.loser_games ?? undefined);
+  const [winnerGames, setWinnerGames] = useState(savedWinnerGames);
+  const [loserGames, setLoserGames] = useState(savedLoserGames);
+
+  // When a saved score changes (e.g. after a sync), show it in its box. Each box
+  // is handled separately so saving one doesn't discard typing in the other.
+  const [prevSaved, setPrevSaved] = useState({ savedWinnerGames, savedLoserGames });
+  if (
+    prevSaved.savedWinnerGames !== savedWinnerGames ||
+    prevSaved.savedLoserGames !== savedLoserGames
+  ) {
+    setPrevSaved({ savedWinnerGames, savedLoserGames });
+    if (prevSaved.savedWinnerGames !== savedWinnerGames) setWinnerGames(savedWinnerGames);
+    if (prevSaved.savedLoserGames !== savedLoserGames) setLoserGames(savedLoserGames);
+  }
 
   const canEnterResult = topSeed !== null && bottomSeed !== null;
   const hasResult = existingResult !== undefined;
@@ -565,6 +580,10 @@ function MatchResultInput({
 
   function handleUpdateScores() {
     if (!existingResult || isSaving) return;
+    // Wait until both boxes are filled, and skip the save if nothing changed
+    if (winnerGames === undefined || loserGames === undefined) return;
+    if (winnerGames === savedWinnerGames && loserGames === savedLoserGames) return;
+
     onSave(
       position,
       existingResult.winner_seed,

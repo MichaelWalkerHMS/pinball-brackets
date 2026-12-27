@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ResultsEntry from '@/app/admin/tournament/[id]/ResultsEntry'
 import { saveResult, deleteResult } from '@/app/admin/tournament/[id]/actions'
@@ -104,6 +104,8 @@ describe('ResultsEntry final score', () => {
     ['blank winner', winnerBox, '{Backspace}'],
     ['blank loser', loserBox, '{Backspace}'],
     ['zero winner', winnerBox, '{Backspace}0'],
+    ['too-high winner', winnerBox, '{Backspace}5'],
+    ['too-high loser', loserBox, '{Backspace}4'],
   ])('restores the saved score instead of saving a %s', async (_, box, keys) => {
     const user = renderResults()
     await openRound(user, /^Finals/)
@@ -115,6 +117,18 @@ describe('ResultsEntry final score', () => {
     expect(saveResult).not.toHaveBeenCalled()
     expect(winnerBox()).toHaveValue(4)
     expect(loserBox()).toHaveValue(3)
+  })
+
+  it('keeps a half-typed score when the admin switches windows', async () => {
+    const user = renderResults()
+    await openRound(user, /^Finals/)
+
+    await user.clear(loserBox())
+    // The browser fires blur on a window switch, but the box stays active
+    fireEvent.blur(loserBox())
+
+    expect(loserBox()).toHaveValue(null)
+    expect(saveResult).not.toHaveBeenCalled()
   })
 
   it('keeps the saved score when a winner is picked with a box left blank', async () => {

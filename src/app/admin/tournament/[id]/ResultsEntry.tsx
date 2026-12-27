@@ -580,14 +580,18 @@ function MatchResultInput({
   // Save both scores together, once focus leaves the pair of boxes
   function handleScoresBlur(e: FocusEvent<HTMLDivElement>) {
     if (e.currentTarget.contains(e.relatedTarget)) return;
+    // Switching windows also fires blur, but the box stays the active element
+    if (e.currentTarget.contains(document.activeElement)) return;
     if (!existingResult || isSaving) return;
 
-    // An incomplete score can't be saved, so go back to the saved one
+    // An incomplete or out-of-range score can't be saved, so go back to the saved one
     if (
       winnerGames === undefined ||
       winnerGames < 1 ||
+      winnerGames > 4 ||
       loserGames === undefined ||
-      loserGames < 0
+      loserGames < 0 ||
+      loserGames > 3
     ) {
       setWinnerGames(savedWinnerGames);
       setLoserGames(savedLoserGames);

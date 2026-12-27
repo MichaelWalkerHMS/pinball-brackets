@@ -30,7 +30,7 @@ The route is intentionally public and accepts any IFPA ID. The 6h fetch cache on
 
 ### [HIGH] Editing the final deletes the 3rd/4th place result
 **Added:** 2026-12-27 (Finals score fix PR) | **Files:** `src/app/admin/tournament/[id]/ResultsEntry.tsx`, `src/app/admin/tournament/[id]/actions.ts`
-Consolation is round 5 and the final is round 4, so changing the final counts consolation as a "later round" and clears it after a confirm prompt. Don't treat consolation as downstream of the final, in both `hasDownstreamResults` and `clearDownstreamResults`. Deferred: existing behavior, separate from the score box bug.
+Consolation is round 5 and the final is round 4, so changing the final counts consolation as a "later round" and clears it after a confirm prompt. Don't treat consolation as downstream of the final, in both `hasDownstreamResults` and `clearDownstreamResults`. Canceling the prompt also leaves the unsaved score in the boxes. Deferred: existing behavior, separate from the score box bug.
 
 ### [MEDIUM] Add Structured Logging Context to Console Statements
 **Added:** 2026-01-12 | **Source:** PR #46 / Code Review

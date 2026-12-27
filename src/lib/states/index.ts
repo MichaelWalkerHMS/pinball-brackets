@@ -29,6 +29,8 @@ export function findState(text: string): string | null {
   let remaining = text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "") // Québec -> Quebec
+    .replace(/-/g, " ")
+    .replace(/\bKansas City\b/gi, " ") // Mostly in Missouri
     .replace(/\bWashington[\s,(-]*D\.?\s?C\b\.?/gi, "District of Columbia");
   const found: string[] = [];
 

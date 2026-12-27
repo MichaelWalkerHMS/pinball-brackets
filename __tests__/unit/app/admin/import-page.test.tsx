@@ -32,7 +32,7 @@ describe('ImportTournamentsPage', () => {
     vi.mocked(previewTournamentImport).mockReset().mockImplementation(async (id) => {
       if (id === '1') return named('2027 Michigan State Championship')
       if (id === '2') return named('2027 IFPA Championship')
-      if (id === '3') return { status: 'exists', tournament: { id: 'old', name: 'Ohio Open' } }
+      if (id === '3') return { status: 'exists', tournament: { id: 'old', name: 'Ohio Open' }, missingPlayers: false }
       return { status: 'problem', message: 'Tournament not found on Match Play' }
     })
   })
@@ -41,7 +41,7 @@ describe('ImportTournamentsPage', () => {
   })
 
   it('imports only new tournaments, after a missing state is chosen', async () => {
-    vi.mocked(importTournament).mockResolvedValue({ status: 'created', tournamentId: 'new' })
+    vi.mocked(importTournament).mockResolvedValue({ status: 'created', tournamentId: 'new', warnings: [] })
     await preview([1, 2, 3, 4].map(link).join('\n'))
 
     expect(screen.getByRole('link', { name: /Already exists/ })).toBeInTheDocument()
@@ -71,7 +71,11 @@ describe('ImportTournamentsPage', () => {
     vi.mocked(previewTournamentImport).mockResolvedValue(
       buildTournamentDraft({ ...createMatchPlayTournament(), status: 'started' })
     )
-    vi.mocked(importTournament).mockResolvedValue({ status: 'created', tournamentId: 'new' })
+    vi.mocked(importTournament).mockResolvedValue({
+      status: 'created',
+      tournamentId: 'new',
+      warnings: ['Sync results right after importing'],
+    })
     await preview(link(1))
     expect(screen.queryByRole('button', { name: /^Import \d/ })).not.toBeInTheDocument()
 

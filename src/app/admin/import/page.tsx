@@ -216,6 +216,8 @@ function ImportRowItem({
   // Once an import was tried, its outcome replaces the preview
   const current = outcome ?? preview;
   const editable = canImport(row);
+  const warnings =
+    current.status === "created" ? current.warnings : editable && draft ? draft.warnings : [];
   const name =
     draft?.name ??
     (current.status === "exists" ? current.tournament.name : `Match Play ${matchplayId}`);
@@ -254,8 +256,7 @@ function ImportRowItem({
               {draft.tournamentType === "womens" ? "Women's" : "Open"}
             </p>
           )}
-          {/* Kept after importing, since some of these need a follow-up */}
-          {draft?.warnings.map((warning) => (
+          {warnings.map((warning) => (
             <p key={warning} className="text-sm text-[rgb(var(--color-warning-text))]">
               {warning}
             </p>
@@ -263,8 +264,10 @@ function ImportRowItem({
           {current.status === "problem" && (
             <p className="text-sm text-[rgb(var(--color-error-text))]">{current.message}</p>
           )}
-          {current.status === "created" && current.warning && (
-            <p className="text-sm text-[rgb(var(--color-warning-text))]">{current.warning}</p>
+          {current.status === "exists" && current.missingPlayers && (
+            <p className="text-sm text-[rgb(var(--color-warning-text))]">
+              It has no players yet. Sync players from the Tournaments page.
+            </p>
           )}
         </div>
       </div>

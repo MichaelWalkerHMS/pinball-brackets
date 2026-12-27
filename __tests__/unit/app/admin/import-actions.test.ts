@@ -1,6 +1,6 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { importTournament, previewTournamentImport } from '@/app/admin/actions'
 import { createMatchPlayTournament } from '../../../fixtures/matchplay'
 import { server } from '../../../mocks/server'
@@ -26,7 +26,7 @@ vi.mock('@/lib/supabase/server', () => ({
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 let isAdmin: boolean
-let existing: { id: string; name: string }[]
+let existing: { id: string; name: string; players: { seed: number }[] }[]
 let inserted: Record<string, unknown>
 let matchPlayCalls: number
 
@@ -37,6 +37,7 @@ const rlsError = () =>
   )
 
 beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-12-27T12:00:00Z'), toFake: ['Date'] })
   session.user = { id: 'user-1' }
   isAdmin = true
   existing = []
@@ -64,6 +65,12 @@ beforeEach(() => {
       return HttpResponse.json({ data: createMatchPlayTournament() })
     })
   )
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
 })
 
 describe('access', () => {
@@ -97,13 +104,23 @@ describe('previewTournamentImport', () => {
   })
 
   it('reports a tournament that already exists', async () => {
-    existing = [{ id: 'old-id', name: 'Existing' }]
+    existing = [{ id: 'old-id', name: 'Existing', players: [{ seed: 1 }] }]
 
     expect(await previewTournamentImport('101')).toEqual({
       status: 'exists',
-      tournament: existing[0],
+      tournament: { id: 'old-id', name: 'Existing' },
+      missingPlayers: false,
     })
     expect(matchPlayCalls).toBe(0)
+  })
+
+  it('flags an existing tournament whose players were never saved', async () => {
+    existing = [{ id: 'old-id', name: 'Existing', players: [] }]
+
+    expect(await previewTournamentImport('101')).toMatchObject({
+      status: 'exists',
+      missingPlayers: true,
+    })
   })
 
   it('reports a link that Match Play does not know', async () => {
@@ -121,6 +138,7 @@ describe('importTournament', () => {
     expect(await importTournament('101', 'Michigan')).toEqual({
       status: 'created',
       tournamentId: 'new-id',
+      warnings: [],
     })
     expect(inserted.tournament).toEqual({
       name: '2027 Michigan State Championship',
@@ -146,8 +164,21 @@ describe('importTournament', () => {
     })
   })
 
+  it('returns warnings that came up after the preview', async () => {
+    server.use(
+      http.get(MATCH_PLAY, () =>
+        HttpResponse.json({ data: { ...createMatchPlayTournament(), status: 'started' } })
+      )
+    )
+
+    expect(await importTournament('101', 'Michigan')).toMatchObject({
+      status: 'created',
+      warnings: [expect.stringContaining('Already started')],
+    })
+  })
+
   it('skips a tournament that was added since the preview', async () => {
-    existing = [{ id: 'old-id', name: 'Existing' }]
+    existing = [{ id: 'old-id', name: 'Existing', players: [{ seed: 1 }] }]
 
     expect(await importTournament('101', 'Michigan')).toMatchObject({ status: 'exists' })
     expect(inserted).toEqual({})
@@ -181,7 +212,7 @@ describe('importTournament', () => {
     expect(await importTournament('101', 'Michigan')).toMatchObject({
       status: 'created',
       tournamentId: 'new-id',
-      warning: expect.stringContaining('Sync players'),
+      warnings: [expect.stringContaining('Sync players')],
     })
   })
 })

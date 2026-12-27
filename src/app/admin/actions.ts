@@ -303,7 +303,7 @@ async function loadImport(matchplayId: string): Promise<ImportPreview> {
   const supabase = await createClient();
   const { data: existing, error } = await supabase
     .from("tournaments")
-    .select("id, name")
+    .select("id, name, players(seed)")
     .eq("matchplay_id", matchplayId)
     .limit(1);
 
@@ -312,7 +312,8 @@ async function loadImport(matchplayId: string): Promise<ImportPreview> {
     return { status: "problem", message: "Couldn't check whether this tournament already exists" };
   }
   if (existing.length > 0) {
-    return { status: "exists", tournament: existing[0] };
+    const { id, name, players } = existing[0];
+    return { status: "exists", tournament: { id, name }, missingPlayers: players.length === 0 };
   }
 
   const result = await safeMatchPlayCall(
@@ -418,9 +419,13 @@ export async function importTournament(
     return {
       status: "created",
       tournamentId: tournament.id,
-      warning: "Created, but its players couldn't be saved. Sync players from the Tournaments page.",
+      warnings: [
+        "Created, but its players couldn't be saved. Sync players from the Tournaments page.",
+        ...draft.warnings,
+      ],
     };
   }
 
-  return { status: "created", tournamentId: tournament.id };
+  // Match Play may have changed since the preview, so these can be new
+  return { status: "created", tournamentId: tournament.id, warnings: draft.warnings };
 }

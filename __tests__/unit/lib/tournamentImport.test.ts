@@ -58,6 +58,8 @@ describe('parseImportLinks', () => {
 describe('findState', () => {
   it.each([
     ['2027 West Virginia State Championship', 'West Virginia'],
+    ['2027 West-Virginia Championship', 'West Virginia'],
+    ['Kansas City Open Championship', null],
     ['ARKANSAS Open', 'Arkansas'],
     ['2027 Washington D.C. Championship', 'District of Columbia'],
     ['2027 Washington (DC) Championship', 'District of Columbia'],

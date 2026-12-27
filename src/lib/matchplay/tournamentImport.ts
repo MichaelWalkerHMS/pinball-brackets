@@ -29,6 +29,8 @@ export interface TournamentDraft {
 interface AlreadyExists {
   status: "exists";
   tournament: { id: string; name: string };
+  /** True when an earlier import stopped before saving the players */
+  missingPlayers: boolean;
 }
 
 interface ImportProblem {
@@ -42,7 +44,7 @@ export type ImportPreview =
   | ImportProblem;
 
 export type ImportOutcome =
-  | { status: "created"; tournamentId: string; warning?: string }
+  | { status: "created"; tournamentId: string; warnings: string[] }
   | AlreadyExists
   | ImportProblem;
 
@@ -104,7 +106,7 @@ export function buildTournamentDraft(
     };
   }
 
-  const players = mapMatchPlayPlayers(tournament.players);
+  const players = mapMatchPlayPlayers(tournament.players ?? []);
   if (players.length === 0) {
     return {
       status: "problem",

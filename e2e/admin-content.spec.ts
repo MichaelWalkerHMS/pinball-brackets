@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { loginAsAdmin } from './fixtures/auth'
+import { loginAsAdmin, verifyLoggedIn } from './fixtures/auth'
 import {
   createServiceClient,
   createTestMarker,
@@ -10,6 +10,8 @@ import {
 test.describe('Admin CMS', () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page)
+    // The URL changes before the redirect has finished, and leaving too early aborts the next page.goto
+    await verifyLoggedIn(page)
   })
 
   test('dashboard links to the page and FAQ editors', async ({ page }) => {

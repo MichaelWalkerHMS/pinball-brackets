@@ -31,6 +31,10 @@ export default async function LastYearPage() {
     .order("state")
     .order("name");
 
+  if (error) {
+    console.error("Error loading last season's tournaments:", error);
+  }
+
   const tournaments = (
     (data ?? []) as Pick<Tournament, "id" | "name" | "state" | "start_date">[]
   ).filter((t) => getSeason(t.start_date) === season);

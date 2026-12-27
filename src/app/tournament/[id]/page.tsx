@@ -99,10 +99,10 @@ export default async function TournamentHubPage({ params }: PageProps) {
                       </Link>
                     )}
                     <Link
-                      href="/"
+                      href={getSeasonHomePath(tournament.start_date)}
                       className="px-4 py-2 bg-[rgb(var(--color-accent-primary))] text-white rounded-lg hover:bg-[rgb(var(--color-accent-hover))] font-medium text-center"
                     >
-                      Go to Dashboard
+                      {isPastSeason ? "Go to My Brackets" : "Go to Dashboard"}
                     </Link>
                   </div>
                 </div>

@@ -24,6 +24,10 @@ Severity levels:
 
 ## Entries
 
+### [MEDIUM] Last season's brackets stay editable if no results were entered
+**Added:** 2026-12-27 (2027 championships PR) | **Files:** `src/app/tournament/[id]/actions.ts`, `src/app/bracket/[id]/page.tsx`, `src/app/bracket/[id]/edit/page.tsx`, RLS policies in `supabase/migrations/20260116125304_replace_lock_date_with_results_check.sql`
+Brackets lock only once a tournament has results, so one that never got any can still be edited after its season, even though its page says "Season Over". Use one lock rule (results exist or season is past) in the pages, actions and RLS. Deferred: needs a migration, and tournaments with results are already locked.
+
 ### [MEDIUM] A failed bracket load looks like having no brackets
 **Added:** 2026-12-27 (2027 championships PR) | **Files:** `src/app/tournament/[id]/actions.ts`, `src/app/page.tsx`, `src/app/last-year/page.tsx`
 `loadUserBrackets` returns an empty list when the query fails, so both pages act as if the user has no brackets. Return an error and show a "couldn't load" message. Deferred: it predates that PR, which only added logging.

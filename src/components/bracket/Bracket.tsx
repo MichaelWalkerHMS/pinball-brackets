@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import type { Tournament, Player, Bracket, Pick, PlayerMap, Result } from "@/lib/types";
+import { getSeasonHomePath } from "@/lib/season";
 import { getPointsForRound } from "@/lib/scoring/calculateScore";
 import {
   buildResultMap,
@@ -285,7 +286,7 @@ export default function BracketView({
       alert(result.error);
       setIsDeleting(false);
     } else {
-      router.push("/");
+      router.push(getSeasonHomePath(tournament.start_date));
     }
   };
 

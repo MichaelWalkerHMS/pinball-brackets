@@ -231,7 +231,11 @@ test.describe("Dashboard - Last Year's Brackets", () => {
     await login(page)
     await verifyLoggedIn(page)
 
-    await page.getByRole('link', { name: "See last year's brackets" }).click()
+    // The link only shows when the database has tournaments from last season
+    const lastYearLink = page.getByRole('link', { name: "See last year's brackets" })
+    test.skip((await lastYearLink.count()) === 0, 'No last-season tournaments in this database')
+
+    await lastYearLink.click()
     await expect(page).toHaveURL('/last-year')
     await expect(page.getByRole('heading', { name: /\d{4} Championships/ })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Leaderboards' })).toBeVisible()

@@ -24,6 +24,10 @@ Severity levels:
 
 ## Entries
 
+### [MEDIUM] Brackets older than last season have no way in
+**Added:** 2026-12-27 (2027 championships PR) | **Files:** `src/app/last-year/page.tsx`, `src/app/page.tsx`
+Home shows the current season and `/last-year` shows the one before it, so on July 1, 2027 the January 2026 brackets stop being listed anywhere (direct links still work). Let `/last-year` cover every earlier season, grouped by season. Deferred: only one past season exists today.
+
 ### [MEDIUM] Rate-limit the public IFPA head-to-head route
 **Added:** 2026-10-06 (Matchup Analysis PR) | **Files:** `src/app/api/ifpa/head-to-head/route.ts`
 The route is intentionally public and accepts any IFPA ID. The 6h fetch cache only helps for repeated pairs, so a script that cycles through IDs could use up our IFPA key's quota. Add per-IP limiting (or a Vercel firewall rule) if abuse shows up. Deferred: no abuse seen yet, and serverless rate limiting needs a shared store.

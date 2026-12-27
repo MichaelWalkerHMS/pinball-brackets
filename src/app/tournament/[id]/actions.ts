@@ -305,6 +305,7 @@ export async function loadUserBrackets(season: number): Promise<DashboardBracket
     .order("created_at", { ascending: false });
 
   if (error || !allBrackets) {
+    console.error("Error loading user brackets:", error);
     return [];
   }
 

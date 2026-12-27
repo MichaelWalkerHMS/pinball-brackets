@@ -39,8 +39,8 @@ export default async function TournamentHubPage({ params }: PageProps) {
   const isLocked = (resultCount ?? 0) > 0;
 
   // The home page only offers this season's tournaments, so don't send people
-  // there to create a bracket for an older one that never got results
-  const canCreate = !isLocked && getSeason(tournament.start_date) >= getCurrentSeason();
+  // there to create a bracket for one from another season
+  const canCreate = !isLocked && getSeason(tournament.start_date) === getCurrentSeason();
 
   // Fetch leaderboard data
   const { entries, userBracketIds } = await getLeaderboard(id);

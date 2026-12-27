@@ -5,7 +5,7 @@ export function createMatchPlayTournament(playerCount = 24): MatchPlayTournament
   return {
     tournamentId: 101,
     name: '2027 Michigan State Championship',
-    status: 'created',
+    status: 'planned',
     startDate: null,
     endDate: null,
     startUtc: '2027-01-16T15:00:00.000000Z',

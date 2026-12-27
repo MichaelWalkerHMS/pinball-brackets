@@ -24,6 +24,10 @@ Severity levels:
 
 ## Entries
 
+### [MEDIUM] Nothing in the database stops a duplicate Match Play tournament
+**Added:** 2026-12-27 (Match Play import PR) | **Files:** `src/app/admin/actions.ts`, new migration
+`importTournament` checks for the `matchplay_id` before inserting, so two imports running at the same moment could both create it. Add a unique index on `tournaments.matchplay_id` and treat Postgres error 23505 as "already exists". Deferred: needs a check for existing duplicates in both databases, and there is one admin importing.
+
 ### [MEDIUM] Home page shows visitors the raw database error
 **Added:** 2026-12-27 (PR #79) | **Files:** `src/app/page.tsx`
 If the tournaments query fails, both views print `error.message` and log nothing. Log it with `logger` and show a generic message, as `/last-year` does. Deferred: existing behavior.

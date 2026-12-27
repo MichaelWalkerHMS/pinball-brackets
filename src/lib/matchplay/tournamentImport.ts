@@ -69,7 +69,8 @@ export function parseImportLinks(text: string): {
       continue;
     }
 
-    const state = findState(line.replace(/[^\s,;]*matchplay\.events\/[^\s,;]*/gi, " "));
+    // Leave out every link, since a stream address can contain a state name too
+    const state = findState(line.replace(/[^\s,;]*\/[^\s,;]*/g, " "));
     for (const [, matchplayId] of matches) {
       if (!links.has(matchplayId)) links.set(matchplayId, { matchplayId, state });
     }
@@ -125,8 +126,10 @@ export function buildTournamentDraft(
   if (players.length < playerCount) {
     warnings.push(`Only ${players.length} of ${playerCount} players are seeded so far.`);
   }
-  if (tournament.status !== "created") {
-    warnings.push("Already started on Match Play. Sync its results after importing.");
+  if (tournament.status === "started" || tournament.status === "completed") {
+    warnings.push(
+      "Already started on Match Play. Sync results right after importing: predictions stay open until then."
+    );
   }
 
   return {

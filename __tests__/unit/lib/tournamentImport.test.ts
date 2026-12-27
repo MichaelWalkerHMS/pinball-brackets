@@ -37,6 +37,14 @@ describe('parseImportLinks', () => {
     ])
   })
 
+  it('ignores a state name inside another link', () => {
+    const { links } = parseImportLinks(
+      'https://app.matchplay.events/tournaments/1 twitch.tv/texas-pinball'
+    )
+
+    expect(links).toEqual([{ matchplayId: '1', state: null }])
+  })
+
   it('reports lines without a tournament link instead of dropping them', () => {
     const { links, unreadable } = parseImportLinks(
       'https://matchplay.live/2027-ifpa-wnacs-tn\nTexas'
@@ -52,6 +60,9 @@ describe('findState', () => {
     ['2027 West Virginia State Championship', 'West Virginia'],
     ['ARKANSAS Open', 'Arkansas'],
     ['2027 Washington D.C. Championship', 'District of Columbia'],
+    ['2027 Washington (DC) Championship', 'District of Columbia'],
+    ['2027 Washington - D.C. Championship', 'District of Columbia'],
+    ['2027 Washington State Championship', 'Washington'],
     ['Championnat du Québec', 'Quebec'],
     ['Kansas vs Missouri', null],
     ['2027 IFPA Championship', null],

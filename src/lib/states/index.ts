@@ -29,7 +29,7 @@ export function findState(text: string): string | null {
   let remaining = text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "") // Québec -> Quebec
-    .replace(/\bWashington,? D\.?C\b\.?/gi, "District of Columbia");
+    .replace(/\bWashington[\s,(-]*D\.?\s?C\b\.?/gi, "District of Columbia");
   const found: string[] = [];
 
   for (const state of LONGEST_FIRST) {

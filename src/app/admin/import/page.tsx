@@ -65,7 +65,8 @@ export default function ImportTournamentsPage() {
         {
           matchplayId: link.matchplayId,
           state: link.state ?? nameState ?? "",
-          included: true,
+          // Anything with a warning has to be chosen on purpose
+          included: preview.status === "ready" && preview.draft.warnings.length === 0,
           preview,
         },
       ]);
@@ -134,6 +135,7 @@ export default function ImportTournamentsPage() {
         <p className="text-xs text-[rgb(var(--color-text-muted))] mt-1 mb-4">
           One tournament per line. You can paste spreadsheet rows, and a state on the same line is
           used.
+          Tournaments with a warning start unchecked.
         </p>
         <button
           type="button"
@@ -191,7 +193,9 @@ export default function ImportTournamentsPage() {
               ? `Choose a state for ${missingState} more, or uncheck them.`
               : createdCount > 0
                 ? `${createdCount} imported.`
-                : "")}
+                : selected.length === 0 && rows.some(canImport)
+                  ? "Check the tournaments you want to import."
+                  : "")}
         </p>
       </div>
     </div>
@@ -250,12 +254,12 @@ function ImportRowItem({
               {draft.tournamentType === "womens" ? "Women's" : "Open"}
             </p>
           )}
-          {editable &&
-            draft?.warnings.map((warning) => (
-              <p key={warning} className="text-sm text-[rgb(var(--color-warning-text))]">
-                {warning}
-              </p>
-            ))}
+          {/* Kept after importing, since some of these need a follow-up */}
+          {draft?.warnings.map((warning) => (
+            <p key={warning} className="text-sm text-[rgb(var(--color-warning-text))]">
+              {warning}
+            </p>
+          ))}
           {current.status === "problem" && (
             <p className="text-sm text-[rgb(var(--color-error-text))]">{current.message}</p>
           )}

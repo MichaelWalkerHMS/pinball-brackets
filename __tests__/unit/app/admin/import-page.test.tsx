@@ -67,6 +67,21 @@ describe('ImportTournamentsPage', () => {
     expect(screen.getByRole('button', { name: 'Import 1 tournament' })).toBeEnabled()
   })
 
+  it('keeps a tournament with a warning unchecked, and the warning after importing', async () => {
+    vi.mocked(previewTournamentImport).mockResolvedValue(
+      buildTournamentDraft({ ...createMatchPlayTournament(), status: 'started' })
+    )
+    vi.mocked(importTournament).mockResolvedValue({ status: 'created', tournamentId: 'new' })
+    await preview(link(1))
+    expect(screen.queryByRole('button', { name: /^Import \d/ })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('checkbox'))
+    await clickAndFinish('Import 1 tournament')
+
+    expect(screen.getByRole('status')).toHaveTextContent('1 imported.')
+    expect(screen.getByText(/Sync results right after importing/)).toBeInTheDocument()
+  })
+
   it('warns when the pasted state and the name disagree', async () => {
     await preview(`Ohio ${link(1)}`)
 

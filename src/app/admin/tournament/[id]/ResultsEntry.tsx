@@ -50,6 +50,8 @@ export default function ResultsEntry({
   const [error, setError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
+  // Part of each row's key, so a sync also drops unsaved numbers from the score boxes
+  const [syncCount, setSyncCount] = useState(0);
   const [clearing, setClearing] = useState(false);
 
   const hasMatchPlayId = !!tournament.matchplay_id;
@@ -79,6 +81,7 @@ export default function ResultsEntry({
           skipped: data.skipped,
           byRound: data.byRound,
         });
+        setSyncCount((count) => count + 1);
         // A sync can save some results and fail on others
         if (data.error) setError(data.error);
         // Refresh server data - useEffect will sync local state
@@ -516,7 +519,7 @@ export default function ResultsEntry({
             (_, position) => (
               <MatchResultInput
                 // Include the round so rows (and their score boxes) aren't reused across rounds
-                key={getPickKey(activeRound, position)}
+                key={`${syncCount}-${getPickKey(activeRound, position)}`}
                 position={position}
                 round={activeRound}
                 participants={getMatchParticipants(activeRound, position)}

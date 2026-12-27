@@ -218,7 +218,15 @@ export async function POST(request: NextRequest): Promise<NextResponse<BulkSyncR
         }
       );
 
-      if (!upsertError) {
+      if (upsertError) {
+        logger.error(LogContext.MATCH_PLAY, 'Failed to save synced result', {
+          tournamentId: tournament.id,
+          round: mappedResult.round,
+          matchPosition: mappedResult.match_position,
+          error: upsertError,
+        });
+        result.error = 'Some results could not be saved';
+      } else {
         result.imported++;
         totalImported++;
       }

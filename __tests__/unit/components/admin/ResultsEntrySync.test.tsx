@@ -66,16 +66,28 @@ describe('ResultsEntry Match Play sync', () => {
     expect(saveResult).not.toHaveBeenCalled()
   })
 
+  it('drops an unsaved number even when the synced score matches the saved one', async () => {
+    mockSync({ success: true, imported: 1, skipped: 0, byRound: { Finals: 1 } })
+    const user = userEvent.setup()
+    render(page(syncedResults))
+    await user.click(screen.getByRole('button', { name: /^Finals/ }))
+    await user.clear(screen.getByPlaceholderText('L'))
+    await user.click(screen.getByRole('button', { name: /Sync from Match Play/ }))
+    await screen.findByText(/^Imported/)
+
+    expect(screen.getByPlaceholderText('L')).toHaveValue(3)
+  })
+
   it('shows the error when only some results were saved', async () => {
     mockSync({
       success: false,
       imported: 1,
       skipped: 0,
       byRound: { Finals: 1 },
-      error: 'Some results failed: Round 3, Position 0',
+      error: 'Some results could not be saved: Semifinals match 1',
     })
     await syncOnFinals(syncedResults)
 
-    expect(screen.getByText(/Some results failed/)).toBeInTheDocument()
+    expect(screen.getByText(/Some results could not be saved/)).toBeInTheDocument()
   })
 })

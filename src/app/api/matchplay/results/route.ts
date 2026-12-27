@@ -176,7 +176,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
         matchPosition: result.match_position,
         error: upsertError,
       });
-      errors.push(`Round ${result.round}, Position ${result.match_position}: ${upsertError.message}`);
+      errors.push(`${ROUND_NAMES[result.round]} match ${result.match_position + 1}`);
     } else {
       imported.push(result);
     }
@@ -215,6 +215,6 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
     imported: imported.length,
     skipped: skipped.length,
     byRound,
-    error: errors.length > 0 ? `Some results failed: ${errors.join('; ')}` : undefined,
+    error: errors.length > 0 ? `Some results could not be saved: ${errors.join(', ')}` : undefined,
   });
 }

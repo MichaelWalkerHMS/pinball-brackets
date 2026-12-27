@@ -17,6 +17,7 @@ import { createClient } from '@supabase/supabase-js';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
+import { getCurrentSeason } from '../lib/season';
 
 // Prompt user for confirmation
 function confirm(question: string): Promise<boolean> {
@@ -78,13 +79,15 @@ if (!serviceKey) {
 
 const supabase = createClient(supabaseUrl, serviceKey);
 
-// Tournament data for 2026 Michigan State Championship
+// Dated in the current season, because the home page (and the E2E tests that
+// pick a tournament there) only shows this season's tournaments
+const SEASON = getCurrentSeason();
 const TOURNAMENT_DATA = {
-  name: '2026 Michigan State Championship',
-  state: 'MI',
-  year: 2026,
-  start_date: '2026-01-17T13:00:00-05:00',
-  end_date: '2026-01-18T20:00:00-05:00',
+  name: `${SEASON} Michigan State Championship`,
+  state: 'Michigan',
+  year: SEASON,
+  start_date: `${SEASON}-01-17T13:00:00-05:00`,
+  end_date: `${SEASON}-01-18T20:00:00-05:00`,
   player_count: 24,
   status: 'upcoming' as const,
   is_active: true,

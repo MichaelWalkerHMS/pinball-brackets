@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Tournament, TournamentFormData } from "@/lib/types";
+import { getCurrentSeason, getSeason } from "@/lib/season";
 
 const US_STATES = [
   "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado",
@@ -33,7 +34,7 @@ export default function TournamentForm({
   const [formData, setFormData] = useState<TournamentFormData>({
     name: tournament?.name || "",
     state: tournament?.state || "Michigan",
-    year: tournament?.year || new Date().getFullYear(),
+    year: tournament?.year || getCurrentSeason(),
     start_date: tournament?.start_date
       ? formatDateTimeLocal(tournament.start_date)
       : "",
@@ -91,6 +92,7 @@ export default function TournamentForm({
       setFormData((prev) => ({
         ...prev,
         name: mpData.name || prev.name,
+        year: mpData.start_date ? getSeason(mpData.start_date) : prev.year,
         start_date: mpData.start_date ? formatDateTimeLocal(mpData.start_date) : prev.start_date,
         end_date: mpData.end_date ? formatDateTimeLocal(mpData.end_date) : prev.end_date,
         // Auto-set player count if Match Play returns 16 or 24

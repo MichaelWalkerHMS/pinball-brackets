@@ -55,6 +55,7 @@ import { MatchPlayClient } from "../lib/matchplay/client";
 import { mapMatchPlayPlayers } from "../lib/matchplay/playerMapper";
 import { mapMatchPlayGames } from "../lib/matchplay/resultMapper";
 import type { MatchPlayPlayer } from "../lib/matchplay/types";
+import { getSeason } from "../lib/season";
 
 // ============================================================================
 // Types
@@ -256,6 +257,12 @@ async function importTournament(
       ? new Date(mpData.startUtc)
       : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
+    if (!mpData.startUtc) {
+      console.warn(
+        `  Warning: Match Play has no start time for ${matchplayId}. Guessing ${startDate.toISOString()}, which puts it in the ${getSeason(startDate)} season. Check the date in the admin page.`
+      );
+    }
+
     // End date = start date + 10 hours
     const endDate = new Date(startDate.getTime() + 10 * 60 * 60 * 1000);
 
@@ -264,7 +271,7 @@ async function importTournament(
 
     if (dryRun) {
       result.status = "created";
-      result.message = `[DRY RUN] Would create: ${tournamentName} (${playerCount} players)`;
+      result.message = `[DRY RUN] Would create: ${tournamentName} (${getSeason(startDate)} season, ${playerCount} players)`;
       result.playersImported = mappedPlayers.length;
       return result;
     }
@@ -276,7 +283,7 @@ async function importTournament(
       .insert({
         name: tournamentName,
         state: row.state,
-        year: 2025,
+        year: getSeason(startDate),
         start_date: startDate.toISOString(),
         end_date: endDate.toISOString(),
         player_count: playerCount,

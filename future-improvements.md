@@ -24,6 +24,26 @@ Severity levels:
 
 ## Entries
 
+### [MEDIUM] Home page shows visitors the raw database error
+**Added:** 2026-12-27 (PR #79) | **Files:** `src/app/page.tsx`
+If the tournaments query fails, both views print `error.message` and log nothing. Log it with `logger` and show a generic message, as `/last-year` does. Deferred: existing behavior.
+
+### [MEDIUM] Tournaments added before July 1 for the next season aren't listed
+**Added:** 2026-12-27 (PR #79) | **Files:** `src/app/page.tsx`, `src/app/tournament/[id]/page.tsx`
+Home lists only the current season, so a January 2028 tournament created in June 2027 stays hidden until July 1, while its own page says "Predictions Open" with no create button. Show an "opens later" state. Deferred: state championships are normally added in the winter.
+
+### [MEDIUM] Last season's brackets stay editable if no results were entered
+**Added:** 2026-12-27 (2027 championships PR) | **Files:** `src/app/tournament/[id]/actions.ts`, `src/app/bracket/[id]/page.tsx`, `src/app/bracket/[id]/edit/page.tsx`, RLS policies in `supabase/migrations/20260116125304_replace_lock_date_with_results_check.sql`
+Brackets lock only once a tournament has results, so one that never got any can still be edited after its season, even though its page says "Season Over". Use one lock rule (results exist or season is past) in the pages, actions and RLS. Deferred: needs a migration, and tournaments with results are already locked.
+
+### [MEDIUM] A failed bracket load looks like having no brackets
+**Added:** 2026-12-27 (2027 championships PR) | **Files:** `src/app/tournament/[id]/actions.ts`, `src/app/page.tsx`, `src/app/last-year/page.tsx`
+`loadUserBrackets` returns an empty list when the query fails, so both pages act as if the user has no brackets. Return an error and show a "couldn't load" message. Deferred: it predates that PR, which only added logging.
+
+### [MEDIUM] Brackets older than last season have no way in
+**Added:** 2026-12-27 (2027 championships PR) | **Files:** `src/app/last-year/page.tsx`, `src/app/page.tsx`
+Home shows the current season and `/last-year` shows the one before it, so on July 1, 2027 the January 2026 brackets stop being listed anywhere (direct links still work). Let `/last-year` cover every earlier season, grouped by season. Deferred: only one past season exists today.
+
 ### [MEDIUM] Rate-limit the public IFPA head-to-head route
 **Added:** 2026-10-06 (Matchup Analysis PR) | **Files:** `src/app/api/ifpa/head-to-head/route.ts`
 The route is intentionally public and accepts any IFPA ID. The 6h fetch cache only helps for repeated pairs, so a script that cycles through IDs could use up our IFPA key's quota. Add per-IP limiting (or a Vercel firewall rule) if abuse shows up. Deferred: no abuse seen yet, and serverless rate limiting needs a shared store.

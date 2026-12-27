@@ -6,6 +6,7 @@ import { MyBracketsTable, CreateBracketWizard } from "@/components/dashboard";
 import { loadUserBrackets } from "@/app/tournament/[id]/actions";
 import TournamentWizard from "@/components/landing/TournamentWizard";
 import PendingBracketHandler from "@/components/landing/PendingBracketHandler";
+import { getCurrentSeason, getSeason } from "@/lib/season";
 import type { Tournament } from "@/lib/types";
 
 export default async function Home() {
@@ -20,14 +21,20 @@ export default async function Home() {
     .select("*, results(count)");
 
   // Transform to add has_results boolean
-  const tournaments = tournamentsRaw?.map((t) => ({
+  const allTournaments = (tournamentsRaw ?? []).map((t) => ({
     ...t,
     has_results: (t.results?.[0]?.count ?? 0) > 0,
     results: undefined, // Remove the raw results array
-  })) as Tournament[] | null;
+  })) as Tournament[];
+
+  // The home page is about this season; last season lives on /last-year
+  const season = getCurrentSeason();
+  const tournaments = allTournaments.filter((t) => getSeason(t.start_date) === season);
+  const hasLastSeason = allTournaments.some((t) => getSeason(t.start_date) === season - 1);
+  const notUpYetMessage = `The ${season} championships aren't up yet. Check back soon!`;
 
   // Fetch user brackets if logged in
-  const userBrackets = user ? await loadUserBrackets() : [];
+  const userBrackets = user ? await loadUserBrackets(season) : [];
 
   // Logged-in user sees dashboard
   if (user) {
@@ -46,22 +53,28 @@ export default async function Home() {
 
         {/* Content with max-width */}
         <div className="max-w-4xl mx-auto">
-          {/* Championship Banner */}
-          <div className="mb-6 p-4 bg-[rgb(var(--color-warning-bg-light))] border border-[rgb(var(--color-warning-border))] rounded-lg">
-            <p className="font-medium text-[rgb(var(--color-warning-text))]">
-              Congratulations to everyone who competed in this year&apos;s Open and Women&apos;s championships!
-            </p>
-          </div>
-
           {/* My Brackets Section */}
           <div className="mb-8 p-6 border border-[rgb(var(--color-border-primary))] rounded-lg bg-[rgb(var(--color-bg-primary))]">
-            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-              <svg className="w-5 h-5 text-[rgb(var(--color-text-secondary))]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              My Brackets
-            </h2>
-            <MyBracketsTable brackets={userBrackets} />
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <h2 className="text-xl font-semibold flex items-center gap-2">
+                <svg className="w-5 h-5 text-[rgb(var(--color-text-secondary))]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                My Brackets
+              </h2>
+              {hasLastSeason && (
+                <Link
+                  href="/last-year"
+                  className="text-sm text-[rgb(var(--color-accent-primary))] hover:underline"
+                >
+                  See last year&apos;s brackets
+                </Link>
+              )}
+            </div>
+            <MyBracketsTable
+              brackets={userBrackets}
+              canCreate={tournaments.length > 0}
+            />
           </div>
 
           {/* Create New Bracket Section */}
@@ -77,10 +90,10 @@ export default async function Home() {
                 <p className="font-medium">Error loading tournaments:</p>
                 <p className="text-sm">{error.message}</p>
               </div>
-            ) : tournaments && tournaments.length > 0 ? (
-              <CreateBracketWizard tournaments={tournaments as Tournament[]} />
+            ) : tournaments.length > 0 ? (
+              <CreateBracketWizard tournaments={tournaments} />
             ) : (
-              <p className="text-[rgb(var(--color-text-secondary))]">No tournaments available yet.</p>
+              <p className="text-[rgb(var(--color-text-secondary))]">{notUpYetMessage}</p>
             )}
           </div>
         </div>
@@ -105,16 +118,6 @@ export default async function Home() {
         Prove it by making free March Madness-style brackets!
       </p>
 
-      {/* Championship Banner */}
-      <div className="mb-6 p-4 bg-[rgb(var(--color-warning-bg-light))] border border-[rgb(var(--color-warning-border))] rounded-lg max-w-2xl w-full">
-        <p className="font-medium text-[rgb(var(--color-warning-text))]">
-          Congratulations to everyone who competed in yesterday&apos;s Open championships and those in today&apos;s Women&apos;s championships. Good luck!
-        </p>
-        <p className="mt-2 text-sm text-[rgb(var(--color-warning-text))]">
-          Last-minute changes to participants will impact the seeding and your brackets - there is no perfect way to auto-adjust them, so please review them prior to the tournament start if you want to make any changes.
-        </p>
-      </div>
-
       {/* Tournament wizard */}
       <div className="mt-4 p-6 border border-[rgb(var(--color-border-primary))] rounded-lg max-w-2xl w-full bg-[rgb(var(--color-bg-primary))]">
         <h2 className="text-xl font-semibold mb-4">Explore Tournaments</h2>
@@ -124,10 +127,10 @@ export default async function Home() {
             <p className="font-medium">Error loading tournaments:</p>
             <p className="text-sm">{error.message}</p>
           </div>
-        ) : tournaments && tournaments.length > 0 ? (
-          <TournamentWizard tournaments={tournaments as Tournament[]} />
+        ) : tournaments.length > 0 ? (
+          <TournamentWizard tournaments={tournaments} />
         ) : (
-          <p className="text-[rgb(var(--color-text-secondary))]">No tournaments available yet.</p>
+          <p className="text-[rgb(var(--color-text-secondary))]">{notUpYetMessage}</p>
         )}
       </div>
 

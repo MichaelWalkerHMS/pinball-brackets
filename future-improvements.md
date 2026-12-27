@@ -32,6 +32,10 @@ The route is intentionally public and accepts any IFPA ID. The 6h fetch cache on
 **Added:** 2026-12-27 (Finals score fix PR) | **Files:** `src/app/admin/tournament/[id]/ResultsEntry.tsx`, `src/app/admin/tournament/[id]/actions.ts`
 Consolation is round 5 and the final is round 4, so changing the final counts consolation as a "later round" and clears it after a confirm prompt. Don't treat consolation as downstream of the final, in both `hasDownstreamResults` and `clearDownstreamResults`. Canceling the prompt also leaves the unsaved score in the boxes. Deferred: existing behavior, separate from the score box bug.
 
+### [MEDIUM] Reject final scores where the loser has as many games as the winner
+**Added:** 2026-12-27 (Finals score fix PR) | **Files:** `src/app/admin/tournament/[id]/ResultsEntry.tsx`, `src/app/admin/tournament/[id]/actions.ts`
+Each score is range-checked alone, so 2-3 or 3-3 can be saved and used in the tiebreaker. Require winner games > loser games in `getScoreError` and `saveResult`. Deferred: existing behavior, found in the last review round.
+
 ### [MEDIUM] Add Structured Logging Context to Console Statements
 **Added:** 2026-01-12 | **Source:** PR #46 / Code Review
 **Area:** Code Quality, Observability

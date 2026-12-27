@@ -1,0 +1,52 @@
+name: Export database structure
+
+# Saves DEV's tables, functions and access rules, without any data, to the
+# automation/schema-export branch. Run it by hand from the Actions tab.
+#
+# Needs DEV_DB_URL (Supabase > Connect > Session pooler) in a GitHub environment
+# called dev-database that only the main branch can use.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: export-schema
+
+jobs:
+  export:
+    name: Export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: dev-database
+    env:
+      DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
+    steps:
+      - name: Check this is DEV
+        run: |
+          case "$DEV_DB_URL" in
+            *nsmositomvtlhxkghchr*) ;;
+            *) echo "::error::DEV_DB_URL is missing or isn't the DEV database"; exit 1 ;;
+          esac
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Export tables, functions and access rules
+        run: npx --yes supabase@2.122.1 db dump --db-url "$DEV_DB_URL" --schema public -f supabase/schema.sql
+
+      # The dump leaves out Supabase's own schemas, and with them our sign-up trigger
+      - name: Export the triggers on auth.users
+        run: |
+          set -o pipefail
+          psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -At -c "select pg_get_triggerdef(oid) || ';' from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal order by tgname" > supabase/schema-auth-triggers.sql
+          psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -At -c "select version from supabase_migrations.schema_migrations order by version" > supabase/schema-migrations.txt
+
+      - name: Save to the automation/schema-export branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B automation/schema-export
+          git add supabase/schema.sql supabase/schema-auth-triggers.sql supabase/schema-migrations.txt
+          git commit -m "Export the DEV database structure"
+          git push --force origin automation/schema-export

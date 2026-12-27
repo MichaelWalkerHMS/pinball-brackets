@@ -40,6 +40,10 @@ Each score is range-checked alone, so 2-3 or 3-3 can be saved and used in the ti
 **Added:** 2026-12-27 (Finals score fix PR) | **Files:** `src/app/admin/tournament/[id]/ResultsEntry.tsx`
 Typing only one score and then clicking another round tab discards it, and the error disappears with the row. Keep a notice visible after the switch, or block the switch. Deferred: nothing wrong is saved, and a notice that outlives the row was confusing on returning to Finals.
 
+### [MEDIUM] Match Play sync can start while a save or clear is still running
+**Added:** 2026-12-27 (PR #74) | **Files:** `src/app/admin/tournament/[id]/ResultsEntry.tsx`
+Results are locked during a sync, but a sync isn't blocked during a save or "Clear All Results", so a slow clear could delete rows the sync just wrote. Add `clearing` to the sync button's guard. For saves, wait for the save inside the handler, because leaving a score box starts one mid-click. Deferred: existing behavior, and the page refreshes from the database afterwards.
+
 ### [MEDIUM] Add Unit Tests for Bulk Player Sync API Routes
 **Added:** 2026-01-15 (PR #54) | **Files:** `src/app/api/matchplay/bulk-players-preview/route.ts`, `src/app/api/matchplay/bulk-players-apply/route.ts`
 These routes delete and re-insert players but have no tests. Cover the admin check, request validation, failure handling, re-validation against Match Play, and the seeding change log when brackets exist. Deferred: the mapping and diff logic is already tested in `matchplay-playerMapper.test.ts`.

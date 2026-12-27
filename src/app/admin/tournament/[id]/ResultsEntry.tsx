@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useTransition, type FocusEvent } from "react";
+import { useState, useMemo, useTransition, type FocusEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { Tournament, Player, Result } from "@/lib/types";
 import {
@@ -39,9 +39,11 @@ export default function ResultsEntry({
   const [results, setResults] = useState(initialResults);
 
   // Sync local state when props change (e.g., after router.refresh())
-  useEffect(() => {
+  const [syncedResults, setSyncedResults] = useState(initialResults);
+  if (initialResults !== syncedResults) {
+    setSyncedResults(initialResults);
     setResults(initialResults);
-  }, [initialResults]);
+  }
   // Default to first available round (OPENING for 24-player, R16 for 16-player)
   const [activeRound, setActiveRound] = useState<number>(
     tournament.player_count === 16 ? ROUNDS.ROUND_OF_16 : ROUNDS.OPENING
@@ -86,7 +88,7 @@ export default function ResultsEntry({
         setSyncCount((count) => count + 1);
         // A sync can save some results and fail on others
         if (data.error) setError(data.error);
-        // Refresh server data - useEffect will sync local state
+        // Refresh server data, which then replaces the local state
         startRefresh(() => router.refresh());
       }
     } catch {

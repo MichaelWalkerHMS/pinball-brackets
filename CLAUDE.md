@@ -64,6 +64,7 @@ Fix the findings you can confirm, then re-check only the fix. Stop after two rou
 - Merge a PR, or push to `main`. Vercel deploys `main` to the live site.
 - Change the production database.
 - Put a key or password in code, a log, a PR or chat.
+- Download a container image that isn't one of Supabase's official ones (`ghcr.io/supabase/*`, `public.ecr.aws/supabase/*`, `supabase/*` on Docker Hub).
 
 ## Database
 

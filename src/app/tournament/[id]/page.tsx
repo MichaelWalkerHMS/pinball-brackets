@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getLeaderboard } from "./actions";
 import Leaderboard from "@/components/leaderboard/Leaderboard";
 import ResponsiveHeader from "@/components/ResponsiveHeader";
+import { getCurrentSeason, getSeason, getSeasonHomePath } from "@/lib/season";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -37,6 +38,10 @@ export default async function TournamentHubPage({ params }: PageProps) {
 
   const isLocked = (resultCount ?? 0) > 0;
 
+  // The home page only offers this season's tournaments, so don't send people
+  // there to create a bracket for an older one that never got results
+  const canCreate = !isLocked && getSeason(tournament.start_date) >= getCurrentSeason();
+
   // Fetch leaderboard data
   const { entries, userBracketIds } = await getLeaderboard(id);
 
@@ -46,7 +51,7 @@ export default async function TournamentHubPage({ params }: PageProps) {
       <div className="flex justify-between items-start gap-4 mb-6">
         <div className="min-w-0 flex-1">
           <Link
-            href="/"
+            href={user ? getSeasonHomePath(tournament.start_date) : "/"}
             className="text-[rgb(var(--color-accent-primary))] hover:underline text-sm mb-2 inline-block"
           >
             <span className="hidden sm:inline">&larr; Back to Tournaments</span>
@@ -82,7 +87,7 @@ export default async function TournamentHubPage({ params }: PageProps) {
                     You have {userBracketIds.length} bracket{userBracketIds.length > 1 ? "s" : ""} for this tournament.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2">
-                    {!isLocked && (
+                    {canCreate && (
                       <Link
                         href="/"
                         className="px-4 py-2 border border-[rgb(var(--color-accent-primary))] text-[rgb(var(--color-accent-primary))] rounded-lg hover:bg-[rgb(var(--color-accent-light))] font-medium text-center"
@@ -105,7 +110,7 @@ export default async function TournamentHubPage({ params }: PageProps) {
                       ? "Predictions are locked for this tournament."
                       : "You haven't created a bracket yet."}
                   </p>
-                  {!isLocked && (
+                  {canCreate && (
                     <Link
                       href="/"
                       className="px-4 py-2 bg-[rgb(var(--color-accent-primary))] text-white rounded-lg hover:bg-[rgb(var(--color-accent-hover))] font-medium text-center"

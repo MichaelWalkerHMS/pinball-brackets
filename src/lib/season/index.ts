@@ -20,3 +20,8 @@ export function getSeason(date: Date | string): number {
 export function getCurrentSeason(): number {
   return getSeason(new Date());
 }
+
+/** The page that lists a tournament for a logged-in user: last season has its own */
+export function getSeasonHomePath(startDate: string): "/" | "/last-year" {
+  return getSeason(startDate) === getCurrentSeason() - 1 ? "/last-year" : "/";
+}

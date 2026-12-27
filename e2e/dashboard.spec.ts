@@ -236,6 +236,12 @@ test.describe("Dashboard - Last Year's Brackets", () => {
     await expect(page.getByRole('heading', { name: /\d{4} Championships/ })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Leaderboards' })).toBeVisible()
 
+    // A leaderboard opened from here goes back here
+    await page.locator('a[href^="/tournament/"]').last().click()
+    await expect(page).toHaveURL(/\/tournament\//)
+    await page.getByRole('link', { name: /Back/ }).click()
+    await expect(page).toHaveURL('/last-year')
+
     await page.getByRole('link', { name: /Back/ }).click()
     await expect(page.getByRole('heading', { name: 'Create New Bracket' })).toBeVisible()
   })

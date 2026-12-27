@@ -1,4 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { getCurrentSeason, getSeason } from '../src/lib/season'
 
 // The only database these tests may touch. Setup deletes every tournament result.
 const DEV_SUPABASE_HOST = 'nsmositomvtlhxkghchr.supabase.co'
@@ -12,6 +13,28 @@ function assertDevDatabase(supabaseUrl: string | undefined): asserts supabaseUrl
     throw new Error(
       'Refusing to run E2E tests: NEXT_PUBLIC_SUPABASE_URL is not the dev database ' +
       `(expected https://${DEV_SUPABASE_HOST}).`
+    )
+  }
+}
+
+/**
+ * Throw unless there is a Michigan tournament this season. Most tests pick one on the
+ * home page, and without it each of them waits for its full timeout.
+ */
+async function assertMichiganTournament(supabase: SupabaseClient): Promise<void> {
+  const { data, error } = await supabase
+    .from('tournaments')
+    .select('start_date')
+    .eq('state', 'Michigan')
+
+  if (error) {
+    throw new Error(`Could not read tournaments: ${error.message}`)
+  }
+
+  const season = getCurrentSeason()
+  if (!data.some((tournament) => getSeason(tournament.start_date) === season)) {
+    throw new Error(
+      `The dev database has no ${season} Michigan tournament. Run "npm run seed" with .env.local pointing at dev.`
     )
   }
 }
@@ -54,6 +77,9 @@ export default async function globalSetup() {
   }
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey)
+
+  // Check before deleting anything
+  await assertMichiganTournament(supabase)
 
   // Clean slate before tests run - delete all test users' brackets
   // (picks cascade delete with brackets)

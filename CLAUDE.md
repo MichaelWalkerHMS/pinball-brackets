@@ -109,7 +109,7 @@ All code changes must go through a PR for user review before merging. This ensur
 - **Run:** `npm run test:e2e` | `npm run test:e2e:ui`
 - **Location:** `e2e/` directory
 - **CI:** Runs on pull requests and `main` (Chromium, one worker) after the type check and unit tests. The workflow passes the single-account secrets (`E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_TEST_USER_ID`) as worker 0's account. Tests that log in as an admin also need `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`.
-- **Database:** Every run, local or CI, deletes all tournament results in DEV and resets the scores based on them. `e2e/global-setup.ts` refuses to run unless `NEXT_PUBLIC_SUPABASE_URL` is DEV. Stop any dev server on port 3000 first: Playwright starts its own, so that the app uses the database that was checked.
+- **Database:** Every run, local or CI, deletes all tournament results in DEV and resets the scores based on them. `e2e/global-setup.ts` refuses to run unless `NEXT_PUBLIC_SUPABASE_URL` is DEV. Stop any dev server on port 3000 first: Playwright starts its own, so that the app uses the database that was checked. DEV also needs a Michigan tournament in the current season, so run `npm run seed` after each July 1 rollover.
 
 ### E2E Test Requirements
 - **New features:** Must include E2E test for the user journey

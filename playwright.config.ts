@@ -28,7 +28,8 @@ export default defineConfig({
   // Each worker gets its own test user account to avoid session conflicts
   // Requires E2E_TEST_EMAIL_0, E2E_TEST_EMAIL_1, etc. in .env.test
   workers: process.env.CI ? 1 : 4,
-  reporter: process.env.CI ? 'github' : 'html',
+  // In CI, 'list' prints each result as it happens, so a run that times out still shows what failed
+  reporter: process.env.CI ? [['list'], ['github']] : 'html',
 
   globalSetup: './e2e/global-setup.ts',
 

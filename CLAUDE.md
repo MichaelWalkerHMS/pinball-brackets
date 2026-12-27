@@ -35,97 +35,60 @@ Point values are defined in `src/lib/scoring/calculateScore.ts`.
 
 ## Coding Standards
 
-See `coding-standards.md` for established code patterns and conventions. All code must follow these standards.
+Follow `coding-standards.md`.
 
-## Dev-to-Prod Workflow
+## Workflow
 
-### Pre-Push Code Review
+A change is done when a check that would have failed without it now passes, and the change has been tried in the running app if a user can see it.
 
-**CRITICAL: All code must pass automated review before being pushed to GitHub.**
+1. **Plan:** ask for approval first only when the work is large, ambiguous or hard to undo. Otherwise start, and explain the reasoning in the PR.
+2. **Build:** on a branch. For a bug or new behavior, write the check first and see it fail.
+3. **Verify:** run the type check, lint and unit tests. For anything a user can see, run the app and try it.
+4. **Review:** run `/code-review` on the branch (see below).
+5. **PR:** say what changed, how it was tested and what the review found. The user tests on the preview and merges, or tells you to merge.
 
-**NEVER run `git push` until the branch has a clean review (zero CRITICAL/HIGH findings).**
+### Review
 
-**Exception:** Changes that ONLY modify `.md` files do not require code review.
+`/code-review` follows this file and `REVIEW.md`.
 
-**Review loop (commit first, then run both checks against the branch):**
+| Change | Review |
+| --- | --- |
+| Scoring, results, sign-in, access rules, migrations | `/code-review high` |
+| Anything else that changes behavior | `/code-review medium` |
+| Docs or tests only | None |
 
-1. **Correctness review:** run the built-in `/code-review high` on the branch.
-2. **Project rules review:** spawn a subagent with the prompt in `code-review-agent.md` plus a one-line summary of the change. It returns `APPROVED` or `CHANGES_REQUESTED`.
-3. Fix every CRITICAL/HIGH finding in a **new commit** (don't amend; separate commits are easier for the user to review), then re-run both checks. Don't push after fixing without re-reviewing.
-4. Maximum 5 iterations. If CRITICAL/HIGH issues remain, stop and escalate to the user.
-5. Fix MEDIUM findings where reasonable. Log any deferred MEDIUM+ finding in `future-improvements.md` (short format in that file). Drop LOW suggestions.
-6. Put a short **Review** section in the PR description: what was found, what was fixed, what was deferred.
+Fix the findings you can confirm, then re-check only the fix. Stop after two rounds and describe anything still open in the PR. Log a real problem you decide not to fix in `future-improvements.md`.
 
-### Code Changes
+### Never do without the user's explicit approval
 
-**CRITICAL: NEVER commit or push directly to `main` for code changes.**
+- Merge a PR, or push to `main`. Vercel deploys `main` to the live site.
+- Change the production database.
+- Put a key or password in code, a log, a PR or chat.
+- Download a container image that isn't one of Supabase's official ones (`ghcr.io/supabase/*`, `public.ecr.aws/supabase/*`, `supabase/*` on Docker Hub).
 
-All code changes must go through a PR for user review before merging. This ensures:
-- User can review changes before they hit production
-- Preview deployment allows testing against dev DB
-- Vercel auto-deploys `main`, so direct pushes bypass all review
+## Database
 
-**Required workflow:**
-1. Create a feature branch: `git checkout -b fix/descriptive-name` or `feature/descriptive-name`
-2. Make commits on the feature branch
-3. Run the review loop (see Pre-Push Code Review above)
-4. Push the branch: `git push -u origin <branch-name>`
-5. Create PR: `gh pr create`
-6. User reviews PR and preview deployment
-7. User approves and merges (or tells you to merge)
+- **DEV:** `nsmositomvtlhxkghchr` (local dev and preview deployments)
+- **PROD:** `ynxmkbpdnucrbjyvovpq` (production)
 
-**Exception:** Changes that ONLY modify `.md` files may be committed directly to `main`.
+Use version 2 of the Supabase tool (`npx supabase@2`). Version 3 rejects this repo's `config.toml`.
 
-### Database Changes
+1. Create the migration with `npx supabase@2 migration new <name>` and commit it with the code that needs it.
+2. Before merging, apply it to DEV: `npx supabase@2 link --project-ref nsmositomvtlhxkghchr`, check that `cat supabase/.temp/project-ref` prints the DEV ref, then `npx supabase@2 db push`.
+3. After merging, the user applies it to PROD in Supabase's SQL editor. Give them one script with the change and the line that records the migration in `supabase_migrations.schema_migrations`.
 
-**Supabase Project Refs:**
-- **DEV:** `nsmositomvtlhxkghchr` (used by local dev and preview deployments)
-- **PROD:** `ynxmkbpdnucrbjyvovpq` (used by production)
-
-**CRITICAL: Always verify you're linked to the correct project before pushing migrations.**
-
-**During development (before merge):**
-1. Link to DEV: `npx supabase link --project-ref nsmositomvtlhxkghchr`
-2. Verify: `cat supabase/.temp/project-ref` (should show `nsmositomvtlhxkghchr`)
-3. Create migration: `npx supabase migration new <name>`
-4. Push to DEV: `npx supabase db push`
-5. Test locally and on preview deployment
-6. Commit migration file with code
-
-**After merge to main:**
-1. Link to PROD: `npx supabase link --project-ref ynxmkbpdnucrbjyvovpq`
-2. Verify: `cat supabase/.temp/project-ref` (should show `ynxmkbpdnucrbjyvovpq`)
-3. Push to PROD: `npx supabase db push`
+The **Export database structure** workflow in GitHub Actions saves DEV's tables and access rules, without data, to the `automation/schema-export` branch.
 
 ## Testing
 
-### Unit Tests
-- **Stack:** Vitest + React Testing Library + MSW
-- **Run:** `npm test` | `npm run test:watch` | `npm run test:coverage`
-- **Location:** `__tests__/unit/`, `__tests__/mocks/`, `__tests__/fixtures/`
+Test behavior that could really break. Don't write tests for coverage, for class names, or that repeat constants. A test must never pass because it skipped its own checks.
 
-### E2E Tests
-- **Stack:** Playwright (Chrome, Firefox, Safari + mobile)
-- **Run:** `npm run test:e2e` | `npm run test:e2e:ui`
-- **Location:** `e2e/` directory
-- **CI:** Runs on pull requests and `main` (Chromium, one worker) after the type check and unit tests. The workflow passes the single-account secrets (`E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_TEST_USER_ID`) as worker 0's account. Tests that log in as an admin also need `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`.
-- **Database:** Every run, local or CI, deletes all tournament results in DEV and resets the scores based on them. `e2e/global-setup.ts` refuses to run unless `NEXT_PUBLIC_SUPABASE_URL` is DEV. Stop any dev server on port 3000 first: Playwright starts its own, so that the app uses the database that was checked. If DEV has no Michigan tournament in the current season, setup adds one.
-
-### E2E Test Requirements
-- **New features:** Must include E2E test for the user journey
-- **Bug fixes:** Add regression test if user-facing
-- **UI changes:** Update affected E2E tests
-- **Skip E2E:** Pure refactoring, backend-only changes, documentation
-
-## PR Requirements
-
-- **Results mutations:** Any PR touching result save/delete/clear must verify `recalculateScores()` is called
-- **Security:** Review your own code for OWASP top 10 vulnerabilities before submitting
+- **Unit** (`npm test`, in `__tests__/`): Vitest, React Testing Library, MSW. For pure rules and component behavior.
+- **Browser** (`npm run test:e2e`, in `e2e/`): Playwright. For journeys a user takes. CI runs them in Chromium on pull requests and `main`, using the `E2E_*` secrets.
+- **Every browser run deletes all tournament results in DEV.** `e2e/global-setup.ts` refuses any other database, and adds a Michigan tournament for the season if there is none. Stop any dev server on port 3000 first, because Playwright starts its own.
 
 ## Working with Me
 
-- This is a learning project — explain reasoning, don't just implement
-- Plan before implementing; get approval before changes
-- One small feature at a time; don't over-engineer or go down rabbit holes
+- This is a learning project, so explain the reasoning
+- One small feature at a time; don't over-engineer
 - Security is an absolute priority
-- Never commit/push/merge without explicit approval

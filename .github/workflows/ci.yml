@@ -68,7 +68,8 @@ jobs:
     name: E2E Tests
     # Pull requests from forks can't read the secrets, so skip them
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    # Playwright 1.57 can't install browsers on Ubuntu 26.04, now ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: [typecheck, unit-tests]  # Run after type check and unit tests pass
     # All runs share one database and one test user, so run one at a time

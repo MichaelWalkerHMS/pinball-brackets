@@ -26,7 +26,15 @@ Severity levels:
 
 ### [MEDIUM] Nothing in the database stops a duplicate Match Play tournament
 **Added:** 2026-12-27 (Match Play import PR) | **Files:** `src/app/admin/actions.ts`, new migration
-`importTournament` checks for the `matchplay_id` before inserting, so two imports running at the same moment could both create it. Add a unique index on `tournaments.matchplay_id` and treat Postgres error 23505 as "already exists". Deferred: needs a check for existing duplicates in both databases, and there is one admin importing.
+`importTournament` checks for the `matchplay_id` before inserting, so two imports running at the same moment could both create it. Add a unique index on `tournaments.matchplay_id` and treat Postgres error 23505 as "already exists". Deferred: needs a check for existing duplicates in both databases, and only a retry within the few seconds of a lost connection, or two admins at once, can trigger it.
+
+### [MEDIUM] Importing a tournament that already started leaves predictions open
+**Added:** 2026-12-27 (Match Play import PR) | **Files:** `src/app/admin/actions.ts`, `src/app/admin/import/page.tsx`
+Brackets lock only once results exist, and the import doesn't bring in results, so predictions stay open until an admin syncs them. Sync results during the import, with `recalculateScores()`, or import it hidden. Deferred: championships are imported before they start, and these rows start unchecked with a warning that stays after importing.
+
+### [MEDIUM] A failed player save leaves a public tournament with no players
+**Added:** 2026-12-27 (Match Play import PR) | **Files:** `src/app/admin/actions.ts`
+`importTournament` saves the tournament before its players. Save it hidden until the players are in, or save both in one database function. Deferred: the import page says so and points to the player sync, and a repeat preview flags it.
 
 ### [MEDIUM] Home page shows visitors the raw database error
 **Added:** 2026-12-27 (PR #79) | **Files:** `src/app/page.tsx`

@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { logger, LogContext } from "@/lib/logger";
 
 export async function submitFeedback(formData: FormData) {
   const message = formData.get("message") as string;
@@ -24,7 +25,7 @@ export async function submitFeedback(formData: FormData) {
     });
 
   if (error) {
-    console.error("Failed to submit feedback:", error.message);
+    logger.error(LogContext.FEEDBACK, "Failed to submit feedback", { error });
     return { error: "Failed to submit feedback. Please try again." };
   }
 

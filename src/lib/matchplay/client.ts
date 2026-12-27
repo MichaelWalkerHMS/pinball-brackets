@@ -6,6 +6,7 @@ import {
   MatchPlayApiListResponse,
   MatchPlayError,
 } from './types';
+import { logger, LogContext, type LogData } from '@/lib/logger';
 
 /**
  * Result type for safeMatchPlayCall wrapper
@@ -24,6 +25,7 @@ export type SafeMatchPlayResult<T> =
  *
  * @param fn - Async function that calls Match Play API
  * @param actionName - Description of the action for error messages (e.g., "fetch games")
+ * @param logData - Extra fields for the error log, such as the tournament ID
  * @returns Object with either { success: true, data } or { success: false, error, status }
  *
  * @example
@@ -38,14 +40,14 @@ export type SafeMatchPlayResult<T> =
  */
 export async function safeMatchPlayCall<T>(
   fn: () => Promise<T>,
-  actionName: string
+  actionName: string,
+  logData?: LogData
 ): Promise<SafeMatchPlayResult<T>> {
   try {
     const data = await fn();
     return { success: true, data };
   } catch (err) {
-    // nosemgrep: unsafe-formatstring -- actionName is a hardcoded string from our code
-    console.error(`[Match Play] ${actionName} failed:`, err);
+    logger.error(LogContext.MATCH_PLAY, `Failed to ${actionName}`, { ...logData, error: err });
 
     if (err instanceof MatchPlayError) {
       return {

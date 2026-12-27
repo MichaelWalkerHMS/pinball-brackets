@@ -9,6 +9,7 @@ import {
 } from "@/lib/matchplay";
 import type { TournamentPreview, PlayerDiff } from "@/lib/matchplay";
 import type { TournamentStatus, TournamentType } from "@/lib/types";
+import { logger, LogContext } from "@/lib/logger";
 
 interface PreviewResponse {
   success: boolean;
@@ -200,7 +201,11 @@ export async function GET(
       });
     }
 
-    console.error("Error fetching from Match Play:", error);
+    logger.error(LogContext.MATCH_PLAY, "Failed to fetch players for preview", {
+      tournamentId,
+      matchplayId: tournament.matchplay_id,
+      error,
+    });
     return NextResponse.json(
       { error: "Failed to fetch from Match Play" },
       { status: 500 }

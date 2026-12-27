@@ -321,7 +321,8 @@ describe('safeMatchPlayCall', () => {
 
     const result = await safeMatchPlayCall(
       () => Promise.reject(new MatchPlayError('Tournament not found', 404, 'NOT_FOUND')),
-      'fetch tournament'
+      'fetch tournament',
+      { tournamentId: 'tournament-1' }
     );
 
     expect(result.success).toBe(false);
@@ -331,8 +332,8 @@ describe('safeMatchPlayCall', () => {
     }
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      '[Match Play] fetch tournament failed:',
-      expect.any(MatchPlayError)
+      '[Match Play] Failed to fetch tournament',
+      { tournamentId: 'tournament-1', error: expect.any(MatchPlayError) }
     );
 
     consoleSpy.mockRestore();

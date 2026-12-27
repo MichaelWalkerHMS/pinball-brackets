@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createMatchPlayClient, safeMatchPlayCall, mapMatchPlayGames, countResultsByRound } from '@/lib/matchplay';
 import { recalculateScores } from '@/lib/scoring';
 import { ROUND_NAMES, isValidPlayerCount, VALID_PLAYER_COUNTS } from '@/lib/bracket/constants';
+import { logger, LogContext } from '@/lib/logger';
 
 interface SyncResultsRequest {
   tournamentId: string;
@@ -101,12 +102,13 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
 
   const playerCount = tournament.player_count;
   const matchplayId = String(tournament.matchplay_id);
+  const logData = { tournamentId, matchplayId };
 
   // Fetch completed games and players from Match Play with standardized error handling
   // Note: Client is created inside lambdas so constructor errors are caught by the wrapper
   const [gamesResult, playersResult] = await Promise.all([
-    safeMatchPlayCall(() => createMatchPlayClient().getCompletedGames(matchplayId), 'fetch games'),
-    safeMatchPlayCall(() => createMatchPlayClient().getTournamentWithPlayers(matchplayId), 'fetch players'),
+    safeMatchPlayCall(() => createMatchPlayClient().getCompletedGames(matchplayId), 'fetch games', logData),
+    safeMatchPlayCall(() => createMatchPlayClient().getTournamentWithPlayers(matchplayId), 'fetch players', logData),
   ]);
 
   if (!gamesResult.success) {
@@ -182,7 +184,10 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
       .eq('id', tournamentId);
 
     if (statusError) {
-      console.warn('Failed to transition tournament status to in_progress:', statusError.message);
+      logger.warn(LogContext.MATCH_PLAY, 'Failed to transition tournament to in_progress', {
+        tournamentId,
+        error: statusError,
+      });
     }
   }
 

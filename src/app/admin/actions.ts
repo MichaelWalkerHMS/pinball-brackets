@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { TournamentFormData, TournamentStatus, TournamentType } from "@/lib/types";
+import { logger, LogContext } from "@/lib/logger";
 
 /**
  * Get scoring configuration based on player count.
@@ -90,7 +91,7 @@ export async function createTournament(data: TournamentFormData) {
     .single();
 
   if (error) {
-    console.error("Error creating tournament:", error);
+    logger.error(LogContext.TOURNAMENT, "Failed to create tournament", { error });
     return { error: error.message };
   }
 
@@ -141,7 +142,7 @@ export async function updateTournament(
     .single();
 
   if (error) {
-    console.error("Error updating tournament:", error);
+    logger.error(LogContext.TOURNAMENT, "Failed to update tournament", { tournamentId: id, error });
     return { error: error.message };
   }
 
@@ -176,7 +177,7 @@ export async function deleteTournament(id: string) {
   const { error } = await supabase.from("tournaments").delete().eq("id", id);
 
   if (error) {
-    console.error("Error deleting tournament:", error);
+    logger.error(LogContext.TOURNAMENT, "Failed to delete tournament", { tournamentId: id, error });
     return { error: error.message };
   }
 
@@ -204,7 +205,7 @@ export async function updateTournamentStatus(
     .eq("id", id);
 
   if (error) {
-    console.error("Error updating tournament status:", error);
+    logger.error(LogContext.TOURNAMENT, "Failed to update tournament status", { tournamentId: id, error });
     return { error: error.message };
   }
 
@@ -233,7 +234,7 @@ export async function updateTournamentType(
     .eq("id", id);
 
   if (error) {
-    console.error("Error updating tournament type:", error);
+    logger.error(LogContext.TOURNAMENT, "Failed to update tournament type", { tournamentId: id, error });
     return { error: error.message };
   }
 
@@ -271,7 +272,7 @@ export async function toggleTournamentVisibility(id: string) {
     .eq("id", id);
 
   if (error) {
-    console.error("Error toggling tournament visibility:", error);
+    logger.error(LogContext.TOURNAMENT, "Failed to toggle tournament visibility", { tournamentId: id, error });
     return { error: error.message };
   }
 

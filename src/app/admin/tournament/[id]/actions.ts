@@ -93,7 +93,10 @@ export async function bulkImportPlayers(
     .eq("tournament_id", tournamentId);
 
   if (deleteError) {
-    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete existing players", { error: deleteError.message });
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete existing players", {
+      tournamentId,
+      error: deleteError,
+    });
     return { error: "Failed to clear existing players" };
   }
 
@@ -109,7 +112,10 @@ export async function bulkImportPlayers(
     .insert(playersToInsert);
 
   if (insertError) {
-    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert players", { error: insertError.message });
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert players", {
+      tournamentId,
+      error: insertError,
+    });
     return { error: "Failed to insert players" };
   }
 
@@ -179,7 +185,11 @@ export async function updatePlayerName(playerId: string, name: string) {
     .eq("id", playerId);
 
   if (updateError) {
-    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to update player name", { error: updateError.message });
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to update player name", {
+      tournamentId: player.tournament_id,
+      playerId,
+      error: updateError,
+    });
     return { error: "Failed to update player name" };
   }
 
@@ -236,7 +246,11 @@ export async function deletePlayer(playerId: string) {
     .eq("id", playerId);
 
   if (deleteError) {
-    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete player", { error: deleteError.message });
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete player", {
+      tournamentId,
+      playerId,
+      error: deleteError,
+    });
     return { error: "Failed to delete player" };
   }
 
@@ -330,7 +344,11 @@ export async function addPlayer(
   });
 
   if (insertError) {
-    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert player", { error: insertError.message });
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert player", {
+      tournamentId,
+      seed,
+      error: insertError,
+    });
     return { error: "Failed to add player" };
   }
 
@@ -402,7 +420,10 @@ export async function reorderPlayers(
     .eq("tournament_id", tournamentId);
 
   if (deleteError) {
-    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete players for reorder", { error: deleteError.message });
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete players for reorder", {
+      tournamentId,
+      error: deleteError,
+    });
     return { error: "Failed to reorder players" };
   }
 
@@ -422,7 +443,10 @@ export async function reorderPlayers(
     .insert(playersToInsert);
 
   if (insertError) {
-    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert reordered players", { error: insertError.message });
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert reordered players", {
+      tournamentId,
+      error: insertError,
+    });
     return { error: "Failed to save new player order" };
   }
 
@@ -483,7 +507,12 @@ export async function saveResult(
   );
 
   if (error) {
-    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to save result", { error: error.message });
+    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to save result", {
+      tournamentId,
+      round,
+      matchPosition,
+      error,
+    });
     return { error: "Failed to save result" };
   }
 
@@ -517,7 +546,12 @@ export async function deleteResult(
     .eq("match_position", matchPosition);
 
   if (error) {
-    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to delete result", { error: error.message });
+    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to delete result", {
+      tournamentId,
+      round,
+      matchPosition,
+      error,
+    });
     return { error: "Failed to delete result" };
   }
 
@@ -551,7 +585,10 @@ export async function clearAllResults(tournamentId: string) {
     .eq("tournament_id", tournamentId);
 
   if (error) {
-    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to clear all results", { error: error.message });
+    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to clear all results", {
+      tournamentId,
+      error,
+    });
     return { error: "Failed to clear results" };
   }
 
@@ -584,7 +621,11 @@ export async function clearDownstreamResults(
     .gt("round", fromRound);
 
   if (error) {
-    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to clear downstream results", { error: error.message });
+    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to clear downstream results", {
+      tournamentId,
+      fromRound,
+      error,
+    });
     return { error: "Failed to clear downstream results" };
   }
 
@@ -675,7 +716,11 @@ export async function importMatchPlayPlayers(
     // This ensures we only import data that actually exists in Match Play
     players = validatedPlayers;
   } catch (err) {
-    logger.error(LogContext.MATCH_PLAY, "Failed to validate against Match Play", { error: err instanceof Error ? err.message : String(err) });
+    logger.error(LogContext.MATCH_PLAY, "Failed to validate against Match Play", {
+      tournamentId,
+      matchplayId: tournament.matchplay_id,
+      error: err,
+    });
     return { error: "Failed to validate players against Match Play. Please try again." };
   }
 
@@ -706,7 +751,11 @@ export async function importMatchPlayPlayers(
     .eq("tournament_id", tournamentId);
 
   if (deleteError) {
-    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete existing players", { error: deleteError.message });
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete existing players", {
+      tournamentId,
+      matchplayId: tournament.matchplay_id,
+      error: deleteError,
+    });
     return { error: "Failed to clear existing players" };
   }
 
@@ -724,7 +773,11 @@ export async function importMatchPlayPlayers(
     .insert(playersToInsert);
 
   if (insertError) {
-    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert players", { error: insertError.message });
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert players", {
+      tournamentId,
+      matchplayId: tournament.matchplay_id,
+      error: insertError,
+    });
     return { error: "Failed to insert players" };
   }
 

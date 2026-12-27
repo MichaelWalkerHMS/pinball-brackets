@@ -6,6 +6,7 @@ import BulkPlayerSyncButton from "@/components/admin/BulkPlayerSyncButton";
 import UpcomingTournaments from "@/components/admin/UpcomingTournaments";
 import TournamentRow from "@/components/admin/TournamentRow";
 import TournamentTypeFilter from "@/components/admin/TournamentTypeFilter";
+import { logger, LogContext } from "@/lib/logger";
 
 interface AdminDashboardProps {
   searchParams: Promise<{ type?: string }>;
@@ -22,7 +23,7 @@ export default async function AdminDashboard({ searchParams }: AdminDashboardPro
     .order("start_date", { ascending: false });
 
   if (error) {
-    console.error("Error fetching tournaments:", error);
+    logger.error(LogContext.TOURNAMENT, "Failed to fetch tournaments", { error });
   }
 
   const tournamentList = (tournaments || []) as Tournament[];

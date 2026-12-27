@@ -73,7 +73,7 @@ export async function updatePageContent(
   if (error) {
     logger.error(LogContext.CMS, "Failed to update page content", {
       slug,
-      error: error.message,
+      error,
     });
     return { error: error.message };
   }
@@ -133,7 +133,7 @@ export async function addFAQItem(
 
   if (error) {
     logger.error(LogContext.CMS, "Failed to add FAQ item", {
-      error: error.message,
+      error,
     });
     return { error: error.message };
   }
@@ -183,7 +183,7 @@ export async function updateFAQItem(
   if (error) {
     logger.error(LogContext.CMS, "Failed to update FAQ item", {
       id,
-      error: error.message,
+      error,
     });
     return { error: error.message };
   }
@@ -212,7 +212,7 @@ export async function deleteFAQItem(
   if (error) {
     logger.error(LogContext.CMS, "Failed to delete FAQ item", {
       id,
-      error: error.message,
+      error,
     });
     return { error: error.message };
   }
@@ -249,7 +249,7 @@ export async function reorderFAQItems(
 
   if (failed?.error) {
     logger.error(LogContext.CMS, "Failed to reorder FAQ items", {
-      error: failed.error.message,
+      error: failed.error,
     });
     return { error: failed.error.message };
   }

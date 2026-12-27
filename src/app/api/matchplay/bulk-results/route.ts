@@ -4,6 +4,7 @@ import { createMatchPlayClient, safeMatchPlayCall, mapMatchPlayGames } from '@/l
 import { recalculateScores } from '@/lib/scoring';
 import { isValidPlayerCount } from '@/lib/bracket/constants';
 import type { TournamentStatus, TournamentType } from '@/lib/types';
+import { logger, LogContext } from '@/lib/logger';
 
 // Rate limiting: delay between Match Play API calls to avoid overwhelming their servers
 const FETCH_DELAY_MS = 1500;
@@ -122,7 +123,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<BulkSyncR
     client = createMatchPlayClient();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to initialize Match Play client';
-    console.error('[Match Play] Client initialization failed:', error);
+    logger.error(LogContext.MATCH_PLAY, 'Client initialization failed', { error });
     return NextResponse.json(
       {
         success: false,
@@ -163,11 +164,12 @@ export async function POST(request: NextRequest): Promise<NextResponse<BulkSyncR
     }
 
     const matchplayId = String(tournament.matchplay_id);
+    const logData = { tournamentId: tournament.id, matchplayId };
 
     // Fetch completed games and players from Match Play with standardized error handling
     const [gamesResult, playersResult] = await Promise.all([
-      safeMatchPlayCall(() => client.getCompletedGames(matchplayId), 'fetch games'),
-      safeMatchPlayCall(() => client.getTournamentWithPlayers(matchplayId), 'fetch players'),
+      safeMatchPlayCall(() => client.getCompletedGames(matchplayId), 'fetch games', logData),
+      safeMatchPlayCall(() => client.getTournamentWithPlayers(matchplayId), 'fetch players', logData),
     ]);
 
     if (!gamesResult.success) {
@@ -234,7 +236,10 @@ export async function POST(request: NextRequest): Promise<NextResponse<BulkSyncR
           .eq('id', tournament.id);
 
         if (statusError) {
-          console.warn(`Failed to transition tournament ${tournament.id} to in_progress:`, statusError.message);
+          logger.warn(LogContext.MATCH_PLAY, 'Failed to transition tournament to in_progress', {
+            tournamentId: tournament.id,
+            error: statusError,
+          });
         }
       }
     }

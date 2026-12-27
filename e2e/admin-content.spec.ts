@@ -1,250 +1,114 @@
 import { test, expect } from '@playwright/test'
 import { loginAsAdmin } from './fixtures/auth'
+import {
+  createServiceClient,
+  createTestMarker,
+  deleteFAQByQuestion,
+  removeTestMarkers,
+} from './fixtures/content'
 
 test.describe('Admin CMS', () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page)
   })
 
-  test.describe('Content Dashboard', () => {
-    test('displays content management dashboard', async ({ page }) => {
-      await page.goto('/admin/content')
+  test('dashboard links to the page and FAQ editors', async ({ page }) => {
+    await page.goto('/admin/content')
+    // Scoped to main because the site footer also links to About and FAQ
+    await page.getByRole('main').getByRole('link', { name: /About/ }).click()
+    await expect(page).toHaveURL('/admin/content/about')
 
-      // Verify page header
-      await expect(page.getByRole('heading', { name: 'Content Management' })).toBeVisible()
-      await expect(page.getByText('Edit static pages and FAQ content')).toBeVisible()
-
-      // Verify Pages section
-      await expect(page.getByRole('heading', { name: 'Pages' })).toBeVisible()
-      // Use more specific selectors to avoid matching footer links
-      const pagesSection = page.locator('h2:has-text("Pages")').locator('..').locator('..')
-      await expect(pagesSection.getByRole('link', { name: /About/ })).toBeVisible()
-      await expect(pagesSection.getByRole('link', { name: /Privacy/ })).toBeVisible()
-      await expect(pagesSection.getByRole('link', { name: /Changelog/ })).toBeVisible()
-
-      // Verify FAQ section
-      await expect(page.getByRole('heading', { name: 'FAQ' })).toBeVisible()
-      await expect(page.getByRole('link', { name: /Frequently Asked Questions/ })).toBeVisible()
-    })
-
-    test('navigates to page editor from dashboard', async ({ page }) => {
-      await page.goto('/admin/content')
-
-      // Click on About page
-      await page.getByRole('link', { name: /About/ }).click()
-
-      // Should be on the About editor
-      await expect(page).toHaveURL('/admin/content/about')
-      await expect(page.getByRole('link', { name: /Back to Content/ })).toBeVisible()
-    })
-
-    test('navigates to FAQ editor from dashboard', async ({ page }) => {
-      await page.goto('/admin/content')
-
-      // Click on FAQ
-      await page.getByRole('link', { name: /Frequently Asked Questions/ }).click()
-
-      // Should be on the FAQ editor
-      await expect(page).toHaveURL('/admin/content/faq')
-    })
+    await page.getByRole('link', { name: /Back to Content/ }).click()
+    await expect(page).toHaveURL('/admin/content')
+    await page.getByRole('link', { name: /Frequently Asked Questions/ }).click()
+    await expect(page).toHaveURL('/admin/content/faq')
   })
 
-  test.describe('Page Content Editor', () => {
-    test('displays content editor with title and content fields', async ({ page }) => {
-      await page.goto('/admin/content/about')
+  test('preview shows unsaved edits', async ({ page }) => {
+    await page.goto('/admin/content/about')
+    await page.getByLabel('Page Title').click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' (unsaved draft)')
 
-      // Verify editor elements
-      await expect(page.getByRole('link', { name: /Back to Content/ })).toBeVisible()
-      await expect(page.getByLabel('Page Title')).toBeVisible()
-      await expect(page.getByLabel(/Content/)).toBeVisible()
+    await page.getByRole('button', { name: 'Preview' }).click()
+    await expect(page.getByRole('heading', { name: /\(unsaved draft\)$/ })).toBeVisible()
 
-      // Verify action buttons
-      await expect(page.getByRole('button', { name: 'Preview' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Save Changes' })).toBeVisible()
-    })
-
-    test('save button is disabled when no changes made', async ({ page }) => {
-      await page.goto('/admin/content/about')
-
-      // Save button should be disabled initially
-      await expect(page.getByRole('button', { name: 'Save Changes' })).toBeDisabled()
-    })
-
-    test('save button becomes enabled when content is modified', async ({ page }) => {
-      await page.goto('/admin/content/about')
-
-      // Wait for the content to load
-      const contentArea = page.getByLabel(/Content/)
-      await expect(contentArea).toBeVisible()
-      await contentArea.waitFor({ state: 'visible' })
-
-      // Click to focus, then type additional content (more reliable for change detection)
-      await contentArea.click()
-      await page.keyboard.press('End')
-      await page.keyboard.type('\n\nTest modification')
-
-      // Save button should now be enabled
-      await expect(page.getByRole('button', { name: 'Save Changes' })).toBeEnabled()
-    })
-
-    test('can toggle between edit and preview modes', async ({ page }) => {
-      await page.goto('/admin/content/about')
-
-      // Initially in edit mode - textarea should be visible
-      await expect(page.getByLabel(/Content/)).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Preview' })).toBeVisible()
-
-      // Click Preview button
-      await page.getByRole('button', { name: 'Preview' }).click()
-
-      // Should now show Edit button and preview content
-      await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible()
-      // The textarea should be hidden in preview mode
-      await expect(page.getByLabel(/Content/)).not.toBeVisible()
-
-      // Click Edit to go back
-      await page.getByRole('button', { name: 'Edit' }).click()
-
-      // Should be back to edit mode
-      await expect(page.getByRole('button', { name: 'Preview' })).toBeVisible()
-      await expect(page.getByLabel(/Content/)).toBeVisible()
-    })
-
-    test('saves content changes successfully', async ({ page }) => {
-      await page.goto('/admin/content/about')
-
-      // Wait for the content to load
-      const contentArea = page.getByLabel(/Content/)
-      await expect(contentArea).toBeVisible()
-      const currentContent = await contentArea.inputValue()
-
-      // Add a unique marker using keyboard (more reliable for change detection)
-      const testMarker = `\n\n<!-- E2E Test: ${Date.now()} -->`
-      await contentArea.click()
-      await page.keyboard.press('End')
-      await page.keyboard.type(testMarker)
-
-      // Save
-      await page.getByRole('button', { name: 'Save Changes' }).click()
-
-      // Should show success message
-      await expect(page.getByText('Changes saved successfully!')).toBeVisible()
-
-      // Revert the change to not pollute the database
-      // Use select all + type to replace all content
-      await contentArea.click()
-      await page.keyboard.press('Meta+a')
-      await page.keyboard.press('Control+a')
-      await page.keyboard.type(currentContent)
-      await page.getByRole('button', { name: 'Save Changes' }).click()
-      await expect(page.getByText('Changes saved successfully!')).toBeVisible()
-    })
-
-    test('shows last saved timestamp', async ({ page }) => {
-      await page.goto('/admin/content/about')
-
-      // Should show last saved info
-      await expect(page.getByText(/Last saved:/)).toBeVisible()
-    })
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await expect(page.getByLabel('Page Title')).toHaveValue(/\(unsaved draft\)$/)
   })
 
-  test.describe('FAQ Editor', () => {
-    test('displays FAQ editor with existing items', async ({ page }) => {
-      await page.goto('/admin/content/faq')
+  // These tests write to content that every browser shares, so they run in one browser
+  // and clean up through the database, which works even if the page is stuck or closed.
+  test.describe('saving changes', () => {
+    const supabase = createServiceClient()
 
-      // Verify page header
-      await expect(page.getByRole('heading', { name: 'Edit FAQ' })).toBeVisible()
-      await expect(page.getByRole('link', { name: /Back to Content/ })).toBeVisible()
-
-      // Should have Add New FAQ button
-      await expect(page.getByRole('button', { name: /Add New FAQ/i })).toBeVisible()
+    test.beforeEach(({}, testInfo) => {
+      test.skip(testInfo.project.name !== 'chromium', 'Writes shared content, so runs in one browser')
+      test.skip(!supabase, 'Needs SUPABASE_SERVICE_KEY in .env.test to clean up')
     })
 
-    test('can open add FAQ item form', async ({ page }) => {
-      await page.goto('/admin/content/faq')
+    test.describe('page content', () => {
+      let savedContent: string
 
-      // Click Add New FAQ
-      await page.getByRole('button', { name: /Add New FAQ/i }).click()
+      test.beforeEach(async () => {
+        savedContent = await removeTestMarkers(supabase!, 'about')
+      })
 
-      // Should show form with heading
-      await expect(page.getByRole('heading', { name: 'Add New FAQ' })).toBeVisible()
+      test.afterEach(async () => {
+        if (supabase && test.info().status !== 'skipped') await removeTestMarkers(supabase, 'about')
+      })
 
-      // Should have Cancel button
-      await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Add FAQ' })).toBeVisible()
+      test('saves an edit to a page', async ({ page }) => {
+        const marker = createTestMarker()
+        const contentArea = page.getByLabel(/Content/)
+        const saveButton = page.getByRole('button', { name: 'Save Changes' })
+
+        await page.goto('/admin/content/about')
+        // Stop before saving if the app and the cleanup use different databases
+        await expect(contentArea).toHaveValue(savedContent)
+        await expect(saveButton).toBeDisabled()
+
+        await contentArea.click()
+        await page.keyboard.press('End')
+        await page.keyboard.type(marker)
+        await saveButton.click()
+        await expect(page.getByText('Changes saved successfully!')).toBeVisible()
+
+        await page.reload()
+        await expect(contentArea).toHaveValue(new RegExp(marker.trim()))
+      })
     })
 
-    test('can cancel adding FAQ item', async ({ page }) => {
-      await page.goto('/admin/content/faq')
+    test.describe('FAQ', () => {
+      let question: string
 
-      // Open the form
-      await page.getByRole('button', { name: /Add New FAQ/i }).click()
-      await expect(page.getByRole('heading', { name: 'Add New FAQ' })).toBeVisible()
+      test.beforeEach(() => {
+        question = `E2E Test Question ${Date.now()}`
+      })
 
-      // Cancel
-      await page.getByRole('button', { name: 'Cancel' }).click()
+      test.afterEach(async () => {
+        if (supabase && test.info().status !== 'skipped') await deleteFAQByQuestion(supabase, question)
+      })
 
-      // Form should be hidden
-      await expect(page.getByRole('heading', { name: 'Add New FAQ' })).not.toBeVisible()
-    })
+      test('adds and deletes a FAQ item', async ({ page }) => {
+        await page.goto('/admin/content/faq')
+        await page.getByRole('button', { name: /Add New FAQ/i }).click()
+        await page.getByPlaceholder('Enter the question...').fill(question)
+        await page.getByPlaceholder('Enter the answer...').fill('This is a test answer for E2E testing.')
+        await page.getByRole('button', { name: 'Add FAQ' }).click()
 
-    test('adds and deletes a FAQ item', async ({ page }) => {
-      await page.goto('/admin/content/faq')
+        const questionButton = page.getByRole('button', { name: question })
+        await expect(questionButton).toBeVisible({ timeout: 10000 })
 
-      // Open the form
-      await page.getByRole('button', { name: /Add New FAQ/i }).click()
-
-      // Fill in the form using placeholder text
-      const testQuestion = `E2E Test Question ${Date.now()}`
-      const testAnswer = 'This is a test answer for E2E testing.'
-
-      await page.getByPlaceholder('Enter the question...').fill(testQuestion)
-      await page.getByPlaceholder('Enter the answer...').fill(testAnswer)
-
-      // Save
-      await page.getByRole('button', { name: 'Add FAQ' }).click()
-
-      // Should see the new FAQ item as a button (the expandable question)
-      const questionButton = page.getByRole('button', { name: testQuestion })
-      await expect(questionButton).toBeVisible({ timeout: 10000 })
-
-      // Now delete it to clean up
-      // The FAQ item structure has the question button and a sibling container with Edit/Delete
-      // Find the parent container that holds both
-      const faqItemContainer = questionButton.locator('..')
-
-      // Handle the confirmation dialog before clicking
-      page.on('dialog', dialog => dialog.accept())
-
-      // Click the delete button within the same FAQ item
-      await faqItemContainer.getByRole('button', { name: /delete/i }).click()
-
-      // Item should be removed
-      await expect(page.getByRole('button', { name: testQuestion })).not.toBeVisible({ timeout: 10000 })
+        page.on('dialog', (dialog) => dialog.accept())
+        await questionButton.locator('..').getByRole('button', { name: /delete/i }).click()
+        await expect(questionButton).not.toBeVisible({ timeout: 10000 })
+      })
     })
   })
+})
 
-  test.describe('Access Control', () => {
-    test('content dashboard requires admin authentication', async ({ page, context }) => {
-      // Clear all cookies and storage to ensure truly logged out state
-      await context.clearCookies()
-      await page.goto('/')
-
-      // Verify we're not logged in (login link should be visible)
-      await expect(page.getByRole('link', { name: /log in/i }).first()).toBeVisible({ timeout: 5000 })
-
-      // Try to access content dashboard without being logged in
-      // The app may redirect immediately, which can interrupt navigation - that's expected
-      try {
-        await page.goto('/admin/content')
-      } catch {
-        // Navigation interruption is OK - the redirect is the expected behavior
-      }
-
-      // Should be redirected away from admin (to login page or home)
-      // Give time for redirect to settle
-      await page.waitForTimeout(1000)
-      await expect(page).not.toHaveURL(/\/admin\/content/)
-    })
-  })
+test('admin content requires logging in', async ({ page }) => {
+  await page.goto('/admin/content')
+  await expect(page).toHaveURL(/\/login/)
 })

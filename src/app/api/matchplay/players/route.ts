@@ -7,6 +7,7 @@ import {
   comparePlayerLists,
   hasDiffChanges,
 } from "@/lib/matchplay";
+import { logger, LogContext } from "@/lib/logger";
 
 /**
  * GET /api/matchplay/players?matchplayId=<id>&tournamentId=<uuid>
@@ -67,7 +68,10 @@ export async function GET(request: NextRequest) {
         .order("seed", { ascending: true });
 
       if (fetchError) {
-        console.error("Error fetching existing players:", fetchError);
+        logger.error(LogContext.MATCH_PLAY, "Failed to fetch existing players", {
+          tournamentId,
+          error: fetchError,
+        });
         return NextResponse.json(
           { error: "Failed to fetch existing players" },
           { status: 500 }
@@ -117,7 +121,7 @@ export async function GET(request: NextRequest) {
         { status: error.status }
       );
     }
-    console.error("Error fetching Match Play players:", error);
+    logger.error(LogContext.MATCH_PLAY, "Failed to fetch players", { matchplayId, error });
     return NextResponse.json(
       { error: "Failed to fetch players from Match Play" },
       { status: 500 }

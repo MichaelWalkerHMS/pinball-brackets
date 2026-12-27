@@ -60,7 +60,7 @@ export default function MatchPlayIndicator({ isLinked, matchPlayId }: MatchPlayI
 
   return (
     <div
-      className="relative group flex items-center gap-1.5 focus:outline-none"
+      className="relative group flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-[rgb(var(--color-accent-primary))] focus:ring-offset-2 rounded"
       tabIndex={0}
       role="status"
       aria-describedby="matchplay-tooltip"

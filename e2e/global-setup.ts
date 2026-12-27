@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getCurrentSeason, getSeason } from '../src/lib/season'
+import { PLAYER_NAMES, TOURNAMENT_DATA } from '../src/scripts/michigan-tournament'
 
 // The only database these tests may touch. Setup deletes every tournament result.
 const DEV_SUPABASE_HOST = 'nsmositomvtlhxkghchr.supabase.co'
@@ -18,25 +19,46 @@ function assertDevDatabase(supabaseUrl: string | undefined): asserts supabaseUrl
 }
 
 /**
- * Throw unless there is a Michigan tournament this season. Most tests pick one on the
- * home page, and without it each of them waits for its full timeout.
+ * Add this season's Michigan tournament if dev doesn't have one. Most tests pick it on
+ * the home page. An existing tournament is left alone.
  */
-async function assertMichiganTournament(supabase: SupabaseClient): Promise<void> {
-  const { data, error } = await supabase
+async function ensureMichiganTournament(supabase: SupabaseClient): Promise<void> {
+  const { data: existing, error: readError } = await supabase
     .from('tournaments')
     .select('start_date')
     .eq('state', 'Michigan')
 
-  if (error) {
-    throw new Error(`Could not read tournaments: ${error.message}`)
+  if (readError) {
+    throw new Error(`Could not read tournaments: ${readError.message}`)
   }
 
   const season = getCurrentSeason()
-  if (!data.some((tournament) => getSeason(tournament.start_date) === season)) {
+  if (existing.some((tournament) => getSeason(tournament.start_date) === season)) return
+
+  const { data: created, error: tournamentError } = await supabase
+    .from('tournaments')
+    .insert(TOURNAMENT_DATA)
+    .select('id')
+    .single()
+
+  if (tournamentError) {
+    throw new Error(`Could not add a Michigan tournament: ${tournamentError.message}`)
+  }
+
+  const { error: playersError } = await supabase
+    .from('players')
+    .insert(PLAYER_NAMES.map((name, index) => ({ tournament_id: created.id, name, seed: index + 1 })))
+
+  if (playersError) {
+    // Remove the tournament just added, or the next run would find it and test without players
+    const { error: undoError } = await supabase.from('tournaments').delete().eq('id', created.id)
     throw new Error(
-      `The dev database has no ${season} Michigan tournament. Run "npm run seed" with .env.local pointing at dev.`
+      `Could not add the Michigan players: ${playersError.message}` +
+      (undoError ? `. Delete the empty "${TOURNAMENT_DATA.name}" from dev before the next run.` : '')
     )
   }
+
+  console.log(`Added "${TOURNAMENT_DATA.name}" to the dev database`)
 }
 
 /**
@@ -78,8 +100,7 @@ export default async function globalSetup() {
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-  // Check before deleting anything
-  await assertMichiganTournament(supabase)
+  await ensureMichiganTournament(supabase)
 
   // Clean slate before tests run - delete all test users' brackets
   // (picks cascade delete with brackets)

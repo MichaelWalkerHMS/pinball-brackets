@@ -56,12 +56,20 @@ export default async function AdminDashboard({ searchParams }: AdminDashboardPro
             Manage tournaments, players, and results
           </p>
         </div>
-        <Link
-          href="/admin/tournament/new"
-          className="px-4 py-2 bg-[rgb(var(--color-accent-primary))] text-white rounded-lg hover:bg-[rgb(var(--color-accent-hover))] font-medium"
-        >
-          + New Tournament
-        </Link>
+        <div className="flex flex-col sm:flex-row gap-2 text-center">
+          <Link
+            href="/admin/import"
+            className="px-4 py-2 bg-[rgb(var(--color-bg-tertiary))] text-[rgb(var(--color-text-secondary))] rounded-lg hover:bg-[rgb(var(--color-border-secondary))] font-medium"
+          >
+            Import from Match Play
+          </Link>
+          <Link
+            href="/admin/tournament/new"
+            className="px-4 py-2 bg-[rgb(var(--color-accent-primary))] text-white rounded-lg hover:bg-[rgb(var(--color-accent-hover))] font-medium"
+          >
+            + New Tournament
+          </Link>
+        </div>
       </div>
 
       {/* Match Play Sync Section */}

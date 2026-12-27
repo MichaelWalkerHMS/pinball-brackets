@@ -30,17 +30,20 @@ export default async function TournamentHubPage({ params }: PageProps) {
     notFound();
   }
 
-  // Check if predictions are locked (locked when results exist)
+  const season = getSeason(tournament.start_date);
+  const isPastSeason = season < getCurrentSeason();
+
+  // Check if predictions are locked (locked when results exist or the season is over)
   const { count: resultCount } = await supabase
     .from("results")
     .select("*", { count: "exact", head: true })
     .eq("tournament_id", id);
 
-  const isLocked = (resultCount ?? 0) > 0;
+  const isLocked = isPastSeason || (resultCount ?? 0) > 0;
 
   // The home page only offers this season's tournaments, so don't send people
   // there to create a bracket for one from another season
-  const canCreate = !isLocked && getSeason(tournament.start_date) === getCurrentSeason();
+  const canCreate = !isLocked && season === getCurrentSeason();
 
   // Fetch leaderboard data
   const { entries, userBracketIds } = await getLeaderboard(id);
@@ -64,9 +67,9 @@ export default async function TournamentHubPage({ params }: PageProps) {
               className={
                 isLocked ? "text-[rgb(var(--color-error-icon))] font-medium" : "text-[rgb(var(--color-success-icon))]"
               }
-              title={isLocked ? "Now that results are coming in, no changes are allowed to brackets. Good luck!" : undefined}
+              title={isLocked && !isPastSeason ? "Now that results are coming in, no changes are allowed to brackets. Good luck!" : undefined}
             >
-              {isLocked ? "Locked - Results Coming In" : "Predictions Open"}
+              {isPastSeason ? "Season Over" : isLocked ? "Locked - Results Coming In" : "Predictions Open"}
             </span>
           </p>
         </div>
@@ -131,7 +134,9 @@ export default async function TournamentHubPage({ params }: PageProps) {
                 <Link href="/signup" className="font-medium hover:underline">
                   sign up
                 </Link>{" "}
-                to create your bracket prediction!
+                {isPastSeason
+                  ? "to make brackets for this year's championships!"
+                  : "to create your bracket prediction!"}
               </p>
             </div>
           )}

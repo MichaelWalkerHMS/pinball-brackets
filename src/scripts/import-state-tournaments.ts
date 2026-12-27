@@ -257,6 +257,12 @@ async function importTournament(
       ? new Date(mpData.startUtc)
       : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
+    if (!mpData.startUtc) {
+      console.warn(
+        `  Warning: Match Play has no start time for ${matchplayId}. Guessing ${startDate.toISOString()}, which puts it in the ${getSeason(startDate)} season. Check the date in the admin page.`
+      );
+    }
+
     // End date = start date + 10 hours
     const endDate = new Date(startDate.getTime() + 10 * 60 * 60 * 1000);
 

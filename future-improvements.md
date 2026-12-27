@@ -24,6 +24,10 @@ Severity levels:
 
 ## Entries
 
+### [MEDIUM] A failed bracket load looks like having no brackets
+**Added:** 2026-12-27 (2027 championships PR) | **Files:** `src/app/tournament/[id]/actions.ts`, `src/app/page.tsx`, `src/app/last-year/page.tsx`
+`loadUserBrackets` returns an empty list when the query fails, so both pages act as if the user has no brackets. Return an error and show a "couldn't load" message. Deferred: it predates that PR, which only added logging.
+
 ### [MEDIUM] Brackets older than last season have no way in
 **Added:** 2026-12-27 (2027 championships PR) | **Files:** `src/app/last-year/page.tsx`, `src/app/page.tsx`
 Home shows the current season and `/last-year` shows the one before it, so on July 1, 2027 the January 2026 brackets stop being listed anywhere (direct links still work). Let `/last-year` cover every earlier season, grouped by season. Deferred: only one past season exists today.

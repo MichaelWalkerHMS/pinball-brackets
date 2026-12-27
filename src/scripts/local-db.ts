@@ -3,6 +3,7 @@
  *
  *   npm run db:start   Start it, rebuilt from supabase/schema.sql plus any newer migrations
  *   npm run db:stop    Stop it and delete its data
+ *   npm run dev:private   Run the app on it
  *
  * It writes the address, keys and test accounts to local-db/.env, which the tests and
  * `npm run dev:private` read. They only work on this machine.
@@ -13,6 +14,7 @@ import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createClient } from '@supabase/supabase-js';
+import dotenv from 'dotenv';
 import { TEST_ACCOUNTS, seedLocalDb } from './local-db-seed';
 
 const ROOT = process.cwd();
@@ -93,11 +95,22 @@ function stop() {
   fs.rmSync(ENV_FILE, { force: true });
 }
 
+function dev() {
+  // These win over anything set in the shell or .env.local, so the app can't end up on
+  // a hosted database
+  const { parsed } = dotenv.config({ path: ENV_FILE, quiet: true, override: true });
+  if (!parsed?.NEXT_PUBLIC_SUPABASE_URL?.startsWith('http://127.0.0.1:')) {
+    throw new Error('No private database found. Start it with: npm run db:start');
+  }
+  execFileSync(process.execPath, ['node_modules/next/dist/bin/next', 'dev'], { stdio: 'inherit' });
+}
+
 async function main() {
   const command = process.argv[2];
   if (command === 'start') return start();
   if (command === 'stop') return stop();
-  throw new Error('Usage: local-db.ts start|stop');
+  if (command === 'dev') return dev();
+  throw new Error('Usage: local-db.ts start|stop|dev');
 }
 
 main().catch((error) => {

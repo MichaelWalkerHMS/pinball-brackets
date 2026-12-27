@@ -74,5 +74,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B automation/schema-export
           git add supabase/schema.sql supabase/schema-auth-triggers.sql supabase/schema-migrations.txt
-          git commit -m "Export the DEV database structure"
+          if git diff --cached --quiet; then
+            echo "::notice::DEV matches the copy in the repository, so there is nothing new to merge"
+          else
+            git commit -m "Export the DEV database structure"
+          fi
+          # Pushed either way, so the branch never keeps an older, different export
           git push --force origin automation/schema-export

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, type FocusEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { Tournament, Player, Result } from "@/lib/types";
 import {
@@ -472,7 +472,10 @@ export default function ResultsEntry({
           return (
             <button
               key={round}
-              onClick={() => setActiveRound(round)}
+              onClick={() => {
+                setActiveRound(round);
+                setError(null);
+              }}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                 activeRound === round
                   ? "bg-[rgb(var(--color-accent-primary))] text-white"
@@ -512,7 +515,8 @@ export default function ResultsEntry({
           {Array.from({ length: MATCHES_PER_ROUND[activeRound] }).map(
             (_, position) => (
               <MatchResultInput
-                key={position}
+                // Include the round so rows (and their score boxes) aren't reused across rounds
+                key={getPickKey(activeRound, position)}
                 position={position}
                 round={activeRound}
                 participants={getMatchParticipants(activeRound, position)}
@@ -522,6 +526,7 @@ export default function ResultsEntry({
                 getPlayerName={getPlayerName}
                 onSave={handleSaveResult}
                 onDelete={handleDeleteResult}
+                onError={setError}
                 isSaving={saving === getPickKey(activeRound, position)}
                 isFinal={activeRound === ROUNDS.FINALS}
               />
@@ -547,6 +552,7 @@ interface MatchResultInputProps {
     loserGames?: number
   ) => void;
   onDelete: (position: number) => void;
+  onError: (message: string | null) => void;
   isSaving: boolean;
   isFinal: boolean;
 }
@@ -558,29 +564,80 @@ function MatchResultInput({
   getPlayerName,
   onSave,
   onDelete,
+  onError,
   isSaving,
   isFinal,
 }: MatchResultInputProps) {
   const { topSeed, bottomSeed } = participants;
-  const [winnerGames, setWinnerGames] = useState<number | undefined>(
-    existingResult?.winner_games
-  );
-  const [loserGames, setLoserGames] = useState<number | undefined>(
-    existingResult?.loser_games
-  );
+  // A winner always has at least 1 game, so 0 (or null) means no score was recorded
+  const savedWinnerGames = existingResult?.winner_games || undefined;
+  const savedLoserGames =
+    savedWinnerGames === undefined
+      ? undefined
+      : (existingResult?.loser_games ?? undefined);
+  const [winnerGames, setWinnerGames] = useState(savedWinnerGames);
+  const [loserGames, setLoserGames] = useState(savedLoserGames);
+
+  // When the saved score changes (e.g. the result is cleared), update the boxes
+  const [prevSaved, setPrevSaved] = useState({ savedWinnerGames, savedLoserGames });
+  if (
+    prevSaved.savedWinnerGames !== savedWinnerGames ||
+    prevSaved.savedLoserGames !== savedLoserGames
+  ) {
+    setPrevSaved({ savedWinnerGames, savedLoserGames });
+    setWinnerGames(savedWinnerGames);
+    setLoserGames(savedLoserGames);
+  }
 
   const canEnterResult = topSeed !== null && bottomSeed !== null;
   const hasResult = existingResult !== undefined;
 
+  // Checked before saving, because saving can clear later results first
+  function getScoreError(): string | null {
+    if (!isFinal) return null;
+
+    const noScoreYet =
+      savedWinnerGames === undefined &&
+      winnerGames === undefined &&
+      loserGames === undefined;
+    const isValid =
+      winnerGames !== undefined &&
+      loserGames !== undefined &&
+      Number.isInteger(winnerGames) &&
+      Number.isInteger(loserGames) &&
+      winnerGames >= 1 &&
+      winnerGames <= 4 &&
+      loserGames >= 0 &&
+      loserGames <= 3;
+
+    return noScoreYet || isValid
+      ? null
+      : "Final score not saved. Enter 1-4 games for the winner and 0-3 for the loser.";
+  }
+
   function handleSelectWinner(winnerSeed: number) {
     if (!canEnterResult || isSaving) return;
+
+    const scoreError = getScoreError();
+    if (scoreError) {
+      onError(scoreError);
+      return;
+    }
 
     const loserSeed = winnerSeed === topSeed ? bottomSeed! : topSeed!;
     onSave(position, winnerSeed, loserSeed, winnerGames, loserGames);
   }
 
-  function handleUpdateScores() {
+  // Save both scores together, once focus leaves the pair of boxes
+  function handleScoresBlur(e: FocusEvent<HTMLDivElement>) {
+    if (e.currentTarget.contains(e.relatedTarget)) return;
     if (!existingResult || isSaving) return;
+
+    const scoreError = getScoreError();
+    onError(scoreError);
+    if (scoreError) return;
+    if (winnerGames === savedWinnerGames && loserGames === savedLoserGames) return;
+
     onSave(
       position,
       existingResult.winner_seed,
@@ -669,16 +726,16 @@ function MatchResultInput({
 
         {/* Game scores (for finals) */}
         {isFinal && hasResult && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" onBlur={handleScoresBlur}>
             <input
               type="number"
               min="1"
               max="4"
               value={winnerGames ?? ""}
               onChange={(e) =>
-                setWinnerGames(e.target.value ? parseInt(e.target.value) : undefined)
+                setWinnerGames(e.target.value ? Number(e.target.value) : undefined)
               }
-              onBlur={handleUpdateScores}
+              disabled={isSaving}
               className="w-14 px-2 py-1 border border-[rgb(var(--color-border-primary))] rounded text-center bg-[rgb(var(--color-bg-primary))] text-[rgb(var(--color-text-primary))]"
               placeholder="W"
             />
@@ -689,9 +746,9 @@ function MatchResultInput({
               max="3"
               value={loserGames ?? ""}
               onChange={(e) =>
-                setLoserGames(e.target.value ? parseInt(e.target.value) : undefined)
+                setLoserGames(e.target.value ? Number(e.target.value) : undefined)
               }
-              onBlur={handleUpdateScores}
+              disabled={isSaving}
               className="w-14 px-2 py-1 border border-[rgb(var(--color-border-primary))] rounded text-center bg-[rgb(var(--color-bg-primary))] text-[rgb(var(--color-text-primary))]"
               placeholder="L"
             />

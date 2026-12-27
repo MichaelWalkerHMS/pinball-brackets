@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { recalculateScores } from "@/lib/scoring";
+import { logger, LogContext } from "@/lib/logger";
 
 /**
  * Verify the current user is an admin.
@@ -92,7 +93,10 @@ export async function bulkImportPlayers(
     .eq("tournament_id", tournamentId);
 
   if (deleteError) {
-    console.error("Error deleting existing players:", deleteError);
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete existing players", {
+      tournamentId,
+      error: deleteError,
+    });
     return { error: "Failed to clear existing players" };
   }
 
@@ -108,7 +112,10 @@ export async function bulkImportPlayers(
     .insert(playersToInsert);
 
   if (insertError) {
-    console.error("Error inserting players:", insertError);
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert players", {
+      tournamentId,
+      error: insertError,
+    });
     return { error: "Failed to insert players" };
   }
 
@@ -178,7 +185,11 @@ export async function updatePlayerName(playerId: string, name: string) {
     .eq("id", playerId);
 
   if (updateError) {
-    console.error("Error updating player name:", updateError);
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to update player name", {
+      tournamentId: player.tournament_id,
+      playerId,
+      error: updateError,
+    });
     return { error: "Failed to update player name" };
   }
 
@@ -235,7 +246,11 @@ export async function deletePlayer(playerId: string) {
     .eq("id", playerId);
 
   if (deleteError) {
-    console.error("Error deleting player:", deleteError);
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete player", {
+      tournamentId,
+      playerId,
+      error: deleteError,
+    });
     return { error: "Failed to delete player" };
   }
 
@@ -329,7 +344,11 @@ export async function addPlayer(
   });
 
   if (insertError) {
-    console.error("Error inserting player:", insertError);
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert player", {
+      tournamentId,
+      seed,
+      error: insertError,
+    });
     return { error: "Failed to add player" };
   }
 
@@ -401,7 +420,10 @@ export async function reorderPlayers(
     .eq("tournament_id", tournamentId);
 
   if (deleteError) {
-    console.error("Error deleting players for reorder:", deleteError);
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete players for reorder", {
+      tournamentId,
+      error: deleteError,
+    });
     return { error: "Failed to reorder players" };
   }
 
@@ -421,7 +443,10 @@ export async function reorderPlayers(
     .insert(playersToInsert);
 
   if (insertError) {
-    console.error("Error inserting reordered players:", insertError);
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert reordered players", {
+      tournamentId,
+      error: insertError,
+    });
     return { error: "Failed to save new player order" };
   }
 
@@ -451,11 +476,17 @@ export async function saveResult(
   loserGames?: number
 ) {
   // Validate game counts (best-of-7 format: first to 4 wins)
-  if (winnerGames !== undefined && winnerGames > 4) {
-    return { error: "Winner games cannot exceed 4" };
+  if (
+    winnerGames !== undefined &&
+    !(Number.isInteger(winnerGames) && winnerGames >= 1 && winnerGames <= 4)
+  ) {
+    return { error: "Winner games must be 1 to 4" };
   }
-  if (loserGames !== undefined && loserGames > 3) {
-    return { error: "Loser games cannot exceed 3" };
+  if (
+    loserGames !== undefined &&
+    !(Number.isInteger(loserGames) && loserGames >= 0 && loserGames <= 3)
+  ) {
+    return { error: "Loser games must be 0 to 3" };
   }
 
   const auth = await requireAdmin();
@@ -482,7 +513,12 @@ export async function saveResult(
   );
 
   if (error) {
-    console.error("Error saving result:", error);
+    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to save result", {
+      tournamentId,
+      round,
+      matchPosition,
+      error,
+    });
     return { error: "Failed to save result" };
   }
 
@@ -516,7 +552,12 @@ export async function deleteResult(
     .eq("match_position", matchPosition);
 
   if (error) {
-    console.error("Error deleting result:", error);
+    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to delete result", {
+      tournamentId,
+      round,
+      matchPosition,
+      error,
+    });
     return { error: "Failed to delete result" };
   }
 
@@ -550,7 +591,10 @@ export async function clearAllResults(tournamentId: string) {
     .eq("tournament_id", tournamentId);
 
   if (error) {
-    console.error("Error clearing all results:", error);
+    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to clear all results", {
+      tournamentId,
+      error,
+    });
     return { error: "Failed to clear results" };
   }
 
@@ -583,7 +627,11 @@ export async function clearDownstreamResults(
     .gt("round", fromRound);
 
   if (error) {
-    console.error("Error clearing downstream results:", error);
+    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to clear downstream results", {
+      tournamentId,
+      fromRound,
+      error,
+    });
     return { error: "Failed to clear downstream results" };
   }
 
@@ -674,7 +722,11 @@ export async function importMatchPlayPlayers(
     // This ensures we only import data that actually exists in Match Play
     players = validatedPlayers;
   } catch (err) {
-    console.error("Error validating against Match Play:", err);
+    logger.error(LogContext.MATCH_PLAY, "Failed to validate against Match Play", {
+      tournamentId,
+      matchplayId: tournament.matchplay_id,
+      error: err,
+    });
     return { error: "Failed to validate players against Match Play. Please try again." };
   }
 
@@ -705,7 +757,11 @@ export async function importMatchPlayPlayers(
     .eq("tournament_id", tournamentId);
 
   if (deleteError) {
-    console.error("Error deleting existing players:", deleteError);
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to delete existing players", {
+      tournamentId,
+      matchplayId: tournament.matchplay_id,
+      error: deleteError,
+    });
     return { error: "Failed to clear existing players" };
   }
 
@@ -723,7 +779,11 @@ export async function importMatchPlayPlayers(
     .insert(playersToInsert);
 
   if (insertError) {
-    console.error("Error inserting players:", insertError);
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to insert players", {
+      tournamentId,
+      matchplayId: tournament.matchplay_id,
+      error: insertError,
+    });
     return { error: "Failed to insert players" };
   }
 

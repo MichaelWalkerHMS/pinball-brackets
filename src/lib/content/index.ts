@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { SiteContent, FAQItem } from "@/lib/types";
+import { logger, LogContext } from "@/lib/logger";
 
 /**
  * Fetch page content by slug.
@@ -16,8 +17,7 @@ export async function getPageContent(slug: string): Promise<SiteContent | null> 
   if (error) {
     // PGRST116 = no rows returned, which is expected for missing content
     if (error.code !== "PGRST116") {
-      // nosemgrep: unsafe-formatstring -- slug is from internal routing, not user input
-      console.error(`Error fetching page content for ${slug}:`, error);
+      logger.error(LogContext.CMS, "Failed to fetch page content", { slug, error });
     }
     return null;
   }
@@ -36,7 +36,7 @@ export async function getFAQItems(): Promise<FAQItem[]> {
     .order("sort_order", { ascending: true });
 
   if (error) {
-    console.error("Error fetching FAQ items:", error);
+    logger.error(LogContext.CMS, "Failed to fetch FAQ items", { error });
     return [];
   }
 
@@ -54,7 +54,7 @@ export async function getAllPageContent(): Promise<SiteContent[]> {
     .order("page_slug", { ascending: true });
 
   if (error) {
-    console.error("Error fetching all page content:", error);
+    logger.error(LogContext.CMS, "Failed to fetch all page content", { error });
     return [];
   }
 

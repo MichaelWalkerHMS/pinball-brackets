@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createMatchPlayClient, MatchPlayError } from "@/lib/matchplay";
+import { logger, LogContext } from "@/lib/logger";
 
 /**
  * GET /api/matchplay/tournament?id=<matchplay_id>
@@ -91,7 +92,7 @@ export async function GET(request: NextRequest) {
         { status: error.status }
       );
     }
-    console.error("Error fetching Match Play tournament:", error);
+    logger.error(LogContext.MATCH_PLAY, "Failed to fetch tournament", { matchplayId, error });
     return NextResponse.json(
       { error: "Failed to fetch tournament from Match Play" },
       { status: 500 }

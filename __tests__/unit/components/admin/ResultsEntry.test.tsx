@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ResultsEntry from '@/app/admin/tournament/[id]/ResultsEntry'
-import { saveResult, deleteResult } from '@/app/admin/tournament/[id]/actions'
+import { saveResult, deleteResult, clearDownstreamResults } from '@/app/admin/tournament/[id]/actions'
 import { ROUNDS } from '@/lib/bracket/constants'
 import { createPartialResults } from '../../../fixtures/results'
 import { mockPlayers } from '../../../fixtures/players'
@@ -177,5 +177,60 @@ describe('ResultsEntry final score', () => {
     )
     expect(winnerBox()).toHaveValue(null)
     expect(loserBox()).toHaveValue(null)
+  })
+})
+
+describe('ResultsEntry later rounds', () => {
+  const confirmPrompt = vi.fn(() => true)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubGlobal('confirm', confirmPrompt)
+    vi.mocked(saveResult).mockResolvedValue({ success: true })
+    vi.mocked(deleteResult).mockResolvedValue({ success: true })
+    vi.mocked(clearDownstreamResults).mockResolvedValue({ success: true })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const thirdPlaceTab = () => screen.getByRole('button', { name: /^3rd Place/ })
+
+  it('keeps the 3rd place result when the final changes', async () => {
+    const user = renderResults(ROUNDS.CONSOLATION)
+    await openRound(user, /^Finals/)
+    expect(thirdPlaceTab()).toHaveTextContent('1/1')
+
+    await user.click(screen.getByRole('button', { name: /Player 2$/ }))
+
+    expect(saveResult).toHaveBeenCalledOnce()
+    expect(confirmPrompt).not.toHaveBeenCalled()
+    expect(clearDownstreamResults).not.toHaveBeenCalled()
+    expect(thirdPlaceTab()).toHaveTextContent('1/1')
+  })
+
+  it('keeps the 3rd place result when the final is cleared', async () => {
+    const user = renderResults(ROUNDS.CONSOLATION)
+    await openRound(user, /^Finals/)
+
+    await user.click(screen.getByTitle('Clear result'))
+
+    expect(deleteResult).toHaveBeenCalledOnce()
+    expect(clearDownstreamResults).not.toHaveBeenCalled()
+    expect(thirdPlaceTab()).toHaveTextContent('1/1')
+  })
+
+  it('still clears the final and 3rd place when a semifinal changes', async () => {
+    const user = renderResults(ROUNDS.CONSOLATION)
+    await openRound(user, /^Semifinals/)
+
+    await user.click(screen.getAllByTitle('Clear result')[0])
+
+    expect(confirmPrompt).toHaveBeenCalledOnce()
+    expect(clearDownstreamResults).toHaveBeenCalledExactlyOnceWith(
+      mockTournament.id, ROUNDS.SEMIS
+    )
+    expect(thirdPlaceTab()).toHaveTextContent('0/1')
   })
 })

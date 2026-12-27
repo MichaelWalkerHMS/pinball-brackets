@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { ROUNDS } from "@/lib/bracket/constants";
 import { recalculateScores } from "@/lib/scoring";
 import { logger, LogContext } from "@/lib/logger";
 
@@ -616,6 +617,11 @@ export async function clearDownstreamResults(
   const auth = await requireAdmin();
   if ("error" in auth) {
     return { error: auth.error };
+  }
+
+  // No round depends on the final: the 3rd place match is fed by the semifinals
+  if (fromRound >= ROUNDS.FINALS) {
+    return { success: true };
   }
 
   const supabase = await createClient();

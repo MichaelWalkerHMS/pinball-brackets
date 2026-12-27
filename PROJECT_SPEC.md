@@ -309,7 +309,7 @@ See the Workflow and Database sections of `CLAUDE.md`.
   - Server actions for save/load bracket (`src/app/tournament/[id]/actions.ts`)
   - Public/private toggle for brackets
   - Lock detection (disables editing after tournament lock_date)
-  - Seed script for dev database (`npm run seed`)
+  - Private test database with example data (`npm run db:start`)
   - Real Michigan player data from IFPA standings
   - FinalScoreInput component for championship match game prediction (`src/components/bracket/FinalScoreInput.tsx`)
 - **Phase 3: Social Features:**
@@ -328,7 +328,6 @@ See the Workflow and Database sections of `CLAUDE.md`.
 
 ### Backlog
 - Admin UI to dynamically update player seeding (add/remove/reorder players)
-- Fix seed script output URL (currently shows localhost, should show appropriate URL based on env)
    
 
 ## Notes for Claude

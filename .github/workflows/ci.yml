@@ -64,20 +64,14 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-  # Runs against the shared DEV database: e2e/global-setup.ts deletes every
-  # tournament result there, and refuses to run against any other database.
-  e2e-tests:
-    name: E2E Tests
-    # Pull requests from forks can't read the secrets, so skip them
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+  # Runs on its own private database, so it needs no secrets and can't touch real data
+  app-tests:
+    name: Database and Browser Tests
     # Playwright 1.57 can't install browsers on Ubuntu 26.04, now ubuntu-latest
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [typecheck, unit-tests]  # Run after type check and unit tests pass
-    # All runs share one database and one test user, so run one at a time
-    concurrency:
-      group: e2e-dev-database
-      queue: max
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -91,21 +85,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright browsers
+      - name: Start the private database
+        run: npm run db:start
+
+      - name: Run database tests
+        run: npm run test:db
+
+      - name: Install Chromium
         run: npx playwright install chromium --with-deps
 
-      - name: Run E2E tests
+      - name: Run browser tests
+        # Even if the database tests failed, to show everything that broke at once
+        if: ${{ !cancelled() }}
         run: npm run test:e2e
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          # CI uses one worker, so it only needs the worker 0 account
-          E2E_TEST_EMAIL_0: ${{ secrets.E2E_TEST_EMAIL }}
-          E2E_TEST_PASSWORD_0: ${{ secrets.E2E_TEST_PASSWORD }}
-          E2E_TEST_USER_ID_0: ${{ secrets.E2E_TEST_USER_ID }}
-          E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
-          E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
-
-      # No screenshots or traces are uploaded: this repo is public, and they
-      # show the test accounts' emails and passwords. Failures are in the job log.

@@ -46,7 +46,8 @@ export default defineConfig({
     // CI (Linux) can use Turbopack without issues
     command: process.env.CI ? 'npx next dev' : 'npx next dev --webpack',
     url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
+    // A server that's already running could be using another database
+    reuseExistingServer: false,
     timeout: 120000,
   },
 })

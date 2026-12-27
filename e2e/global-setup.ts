@@ -67,7 +67,7 @@ export default async function globalSetup() {
       .eq('user_id', userId)
 
     if (bracketsError) {
-      console.warn(`Warning: Could not delete brackets for user ${userId}:`, bracketsError.message)
+      throw new Error(`Could not delete the test user's brackets: ${bracketsError.message}`)
     }
   }
 
@@ -84,23 +84,28 @@ export default async function globalSetup() {
     .neq('tournament_id', '00000000-0000-0000-0000-000000000000') // Delete all (no-op condition)
 
   if (clearError) {
-    console.warn('Warning: Could not clear tournament results:', clearError.message)
-  } else {
-    console.log('Tournament results cleared successfully')
-
-    // Reset the cached scores too, or brackets keep points from the deleted results.
-    // With no results, these are the values recalculateScores() would save.
-    const { error: scoresError } = await supabase
-      .from('brackets')
-      .update({ score: 0, correct_champion: null, game_score_diff: null, total_correct: 0 })
-      .or('score.neq.0,total_correct.neq.0,correct_champion.not.is.null,game_score_diff.not.is.null')
-    const { error: picksError } = await supabase
-      .from('picks')
-      .update({ is_correct: null })
-      .not('is_correct', 'is', null)
-
-    if (scoresError || picksError) {
-      console.warn('Warning: Could not reset cached scores:', (scoresError ?? picksError)?.message)
-    }
+    throw new Error(`Could not clear tournament results: ${clearError.message}`)
   }
+
+  // Reset the cached scores too, or brackets keep points from the deleted results.
+  // With no results, these are the values recalculateScores() would save.
+  const { error: scoresError } = await supabase
+    .from('brackets')
+    .update({ score: 0, correct_champion: null, game_score_diff: null, total_correct: 0 })
+    .or('score.neq.0,total_correct.neq.0,correct_champion.not.is.null,game_score_diff.not.is.null')
+
+  if (scoresError) {
+    throw new Error(`Could not reset cached bracket scores: ${scoresError.message}`)
+  }
+
+  const { error: picksError } = await supabase
+    .from('picks')
+    .update({ is_correct: null })
+    .not('is_correct', 'is', null)
+
+  if (picksError) {
+    throw new Error(`Could not reset cached pick results: ${picksError.message}`)
+  }
+
+  console.log('Tournament results cleared successfully')
 }

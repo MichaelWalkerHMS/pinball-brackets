@@ -100,6 +100,23 @@ describe('ResultsEntry final score', () => {
     )
   })
 
+  it.each([
+    ['blank winner', winnerBox, '{Backspace}'],
+    ['blank loser', loserBox, '{Backspace}'],
+    ['zero winner', winnerBox, '{Backspace}0'],
+  ])('restores the saved score instead of saving a %s', async (_, box, keys) => {
+    const user = renderResults()
+    await openRound(user, /^Finals/)
+
+    await user.click(box())
+    await user.keyboard(keys)
+    await user.click(document.body)
+
+    expect(saveResult).not.toHaveBeenCalled()
+    expect(winnerBox()).toHaveValue(4)
+    expect(loserBox()).toHaveValue(3)
+  })
+
   it('keeps the saved score when a winner is picked with a box left blank', async () => {
     const user = renderResults()
     await openRound(user, /^Finals/)

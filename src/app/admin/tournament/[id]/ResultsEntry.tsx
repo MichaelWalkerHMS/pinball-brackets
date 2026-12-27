@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, type FocusEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { Tournament, Player, Result } from "@/lib/types";
 import {
@@ -556,16 +556,15 @@ function MatchResultInput({
   const [winnerGames, setWinnerGames] = useState(savedWinnerGames);
   const [loserGames, setLoserGames] = useState(savedLoserGames);
 
-  // When a saved score changes (e.g. the result is cleared), update its box. Each box
-  // is handled separately so saving one doesn't discard typing in the other.
+  // When the saved score changes (e.g. the result is cleared), update the boxes
   const [prevSaved, setPrevSaved] = useState({ savedWinnerGames, savedLoserGames });
   if (
     prevSaved.savedWinnerGames !== savedWinnerGames ||
     prevSaved.savedLoserGames !== savedLoserGames
   ) {
     setPrevSaved({ savedWinnerGames, savedLoserGames });
-    if (prevSaved.savedWinnerGames !== savedWinnerGames) setWinnerGames(savedWinnerGames);
-    if (prevSaved.savedLoserGames !== savedLoserGames) setLoserGames(savedLoserGames);
+    setWinnerGames(savedWinnerGames);
+    setLoserGames(savedLoserGames);
   }
 
   const canEnterResult = topSeed !== null && bottomSeed !== null;
@@ -575,20 +574,25 @@ function MatchResultInput({
     if (!canEnterResult || isSaving) return;
 
     const loserSeed = winnerSeed === topSeed ? bottomSeed! : topSeed!;
-    if (winnerGames === undefined || loserGames === undefined) {
-      // A half-filled score isn't valid, so go back to the saved one
-      setWinnerGames(savedWinnerGames);
-      setLoserGames(savedLoserGames);
-      onSave(position, winnerSeed, loserSeed, savedWinnerGames, savedLoserGames);
-      return;
-    }
     onSave(position, winnerSeed, loserSeed, winnerGames, loserGames);
   }
 
-  function handleUpdateScores() {
+  // Save both scores together, once focus leaves the pair of boxes
+  function handleScoresBlur(e: FocusEvent<HTMLDivElement>) {
+    if (e.currentTarget.contains(e.relatedTarget)) return;
     if (!existingResult || isSaving) return;
-    // Wait until both boxes are filled, and skip the save if nothing changed
-    if (winnerGames === undefined || loserGames === undefined) return;
+
+    // An incomplete score can't be saved, so go back to the saved one
+    if (
+      winnerGames === undefined ||
+      winnerGames < 1 ||
+      loserGames === undefined ||
+      loserGames < 0
+    ) {
+      setWinnerGames(savedWinnerGames);
+      setLoserGames(savedLoserGames);
+      return;
+    }
     if (winnerGames === savedWinnerGames && loserGames === savedLoserGames) return;
 
     onSave(
@@ -679,7 +683,7 @@ function MatchResultInput({
 
         {/* Game scores (for finals) */}
         {isFinal && hasResult && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" onBlur={handleScoresBlur}>
             <input
               type="number"
               min="1"
@@ -688,7 +692,7 @@ function MatchResultInput({
               onChange={(e) =>
                 setWinnerGames(e.target.value ? parseInt(e.target.value) : undefined)
               }
-              onBlur={handleUpdateScores}
+              disabled={isSaving}
               className="w-14 px-2 py-1 border border-[rgb(var(--color-border-primary))] rounded text-center bg-[rgb(var(--color-bg-primary))] text-[rgb(var(--color-text-primary))]"
               placeholder="W"
             />
@@ -701,7 +705,7 @@ function MatchResultInput({
               onChange={(e) =>
                 setLoserGames(e.target.value ? parseInt(e.target.value) : undefined)
               }
-              onBlur={handleUpdateScores}
+              disabled={isSaving}
               className="w-14 px-2 py-1 border border-[rgb(var(--color-border-primary))] rounded text-center bg-[rgb(var(--color-bg-primary))] text-[rgb(var(--color-text-primary))]"
               placeholder="L"
             />

@@ -20,12 +20,13 @@ function assertDevDatabase(supabaseUrl: string | undefined): asserts supabaseUrl
 
 /**
  * Add this season's Michigan tournament if dev doesn't have one. Most tests pick it on
- * the home page. An existing tournament is left alone.
+ * the home page. Existing tournaments are left alone, but the run stops if one is missing
+ * players, because tests that pick an empty bracket can pass without testing anything.
  */
 async function ensureMichiganTournament(supabase: SupabaseClient): Promise<void> {
   const { data: existing, error: readError } = await supabase
     .from('tournaments')
-    .select('start_date')
+    .select('name, start_date, player_count, players(count)')
     .eq('state', 'Michigan')
 
   if (readError) {
@@ -33,7 +34,17 @@ async function ensureMichiganTournament(supabase: SupabaseClient): Promise<void>
   }
 
   const season = getCurrentSeason()
-  if (existing.some((tournament) => getSeason(tournament.start_date) === season)) return
+  const thisSeason = existing.filter((tournament) => getSeason(tournament.start_date) === season)
+  const incomplete = thisSeason.find(
+    (tournament) => (tournament.players[0]?.count ?? 0) < tournament.player_count
+  )
+
+  if (incomplete) {
+    throw new Error(
+      `"${incomplete.name}" in the dev database is missing players. Add them or delete it on the admin page.`
+    )
+  }
+  if (thisSeason.length > 0) return
 
   const { data: created, error: tournamentError } = await supabase
     .from('tournaments')

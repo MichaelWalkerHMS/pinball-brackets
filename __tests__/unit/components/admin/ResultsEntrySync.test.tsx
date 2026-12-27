@@ -45,7 +45,7 @@ async function syncOnFinals(before: Result[]) {
 
 describe('ResultsEntry Match Play sync', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
   })
 
   it.each([

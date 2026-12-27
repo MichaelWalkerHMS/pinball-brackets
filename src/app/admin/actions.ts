@@ -1,9 +1,18 @@
 "use server";
 
+import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { TournamentFormData, TournamentStatus, TournamentType } from "@/lib/types";
 import { logger, LogContext } from "@/lib/logger";
+import {
+  buildTournamentDraft,
+  createMatchPlayClient,
+  safeMatchPlayCall,
+  type ImportOutcome,
+  type ImportPreview,
+} from "@/lib/matchplay";
+import { STATES } from "@/lib/states";
 
 /**
  * Get scoring configuration based on player count.
@@ -34,7 +43,7 @@ function getScoringConfig(playerCount: 16 | 24) {
  * Verify the current user is an admin.
  * Returns the user if admin, or an error object if not.
  */
-async function requireAdmin() {
+async function requireAdmin(): Promise<{ user: User } | { error: string }> {
   const supabase = await createClient();
 
   const {
@@ -279,4 +288,139 @@ export async function toggleTournamentVisibility(id: string) {
   revalidatePath("/admin");
   revalidatePath(`/admin/tournament/${id}`);
   return { success: true, is_active: !tournament.is_active };
+}
+
+/**
+ * Check one Match Play tournament against our database and Match Play.
+ * Callers must check for admin first.
+ */
+async function loadImport(matchplayId: string): Promise<ImportPreview> {
+  // Server actions can be called with any input, and this ID goes into a URL
+  if (typeof matchplayId !== "string" || !/^\d{1,12}$/.test(matchplayId)) {
+    return { status: "problem", message: "Invalid Match Play tournament ID" };
+  }
+
+  const supabase = await createClient();
+  const { data: existing, error } = await supabase
+    .from("tournaments")
+    .select("id, name")
+    .eq("matchplay_id", matchplayId)
+    .limit(1);
+
+  if (error) {
+    logger.error(LogContext.TOURNAMENT, "Failed to check for an existing tournament", { matchplayId, error });
+    return { status: "problem", message: "Couldn't check whether this tournament already exists" };
+  }
+  if (existing.length > 0) {
+    return { status: "exists", tournament: existing[0] };
+  }
+
+  const result = await safeMatchPlayCall(
+    () => createMatchPlayClient().getTournamentWithPlayers(matchplayId),
+    "fetch tournament",
+    { matchplayId }
+  );
+  if (!result.success) {
+    return {
+      status: "problem",
+      message: result.status === 404 ? "Tournament not found on Match Play" : result.error,
+    };
+  }
+
+  return buildTournamentDraft(result.data);
+}
+
+/**
+ * Show what importing a Match Play tournament would create, without saving anything
+ */
+export async function previewTournamentImport(matchplayId: string): Promise<ImportPreview> {
+  const auth = await requireAdmin();
+  if ("error" in auth) {
+    return { status: "problem", message: auth.error };
+  }
+
+  return loadImport(matchplayId);
+}
+
+/**
+ * Create a tournament and its players from Match Play.
+ * Fetches everything again instead of trusting preview data sent by the browser.
+ * Results aren't imported: the results sync does that and recalculates scores.
+ */
+export async function importTournament(
+  matchplayId: string,
+  state: string
+): Promise<ImportOutcome> {
+  const auth = await requireAdmin();
+  if ("error" in auth) {
+    return { status: "problem", message: auth.error };
+  }
+
+  if (!STATES.includes(state)) {
+    return { status: "problem", message: "Choose a state or province" };
+  }
+
+  const loaded = await loadImport(matchplayId);
+  if (loaded.status !== "ready") {
+    return loaded;
+  }
+  const { draft } = loaded;
+
+  const supabase = await createClient();
+  const { data: tournament, error } = await supabase
+    .from("tournaments")
+    .insert({
+      name: draft.name,
+      state,
+      year: draft.season,
+      start_date: draft.startDate,
+      end_date: draft.endDate,
+      player_count: draft.playerCount,
+      tournament_type: draft.tournamentType,
+      timezone: "America/New_York", // Only shown in the admin overview; editable there
+      matchplay_id: matchplayId,
+      status: "upcoming",
+      is_active: true,
+      scoring_config: getScoringConfig(draft.playerCount),
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    logger.error(LogContext.TOURNAMENT, "Failed to import tournament", { matchplayId, error });
+    return {
+      status: "problem",
+      message:
+        error.code === "42501" // Postgres: blocked by row level security
+          ? "The database's access rules don't let admins add tournaments"
+          : "Failed to create the tournament",
+    };
+  }
+
+  const { error: playersError } = await supabase.from("players").insert(
+    draft.players.map((p) => ({
+      tournament_id: tournament.id,
+      name: p.name,
+      seed: p.seed,
+      matchplay_id: p.matchplay_id,
+      ifpa_id: p.ifpa_id,
+    }))
+  );
+
+  revalidatePath("/admin");
+
+  if (playersError) {
+    logger.error(LogContext.TOURNAMENT_PLAYERS, "Failed to import players", {
+      tournamentId: tournament.id,
+      matchplayId,
+      error: playersError,
+    });
+    return {
+      status: "created",
+      tournamentId: tournament.id,
+      warning: "Created, but its players couldn't be saved. Sync players from the Tournaments page.",
+    };
+  }
+
+  return { status: "created", tournamentId: tournament.id };
 }

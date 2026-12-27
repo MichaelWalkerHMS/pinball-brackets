@@ -15,6 +15,8 @@ export interface MatchPlayTournament {
   status: 'created' | 'started' | 'completed';
   startDate: string | null;
   endDate: string | null;
+  /** Scheduled start in UTC. The API sends this rather than startDate. */
+  startUtc?: string | null;
   type: string; // e.g., 'bracket', 'group_knockout', etc.
   organizerId: number;
   venueId: number | null;

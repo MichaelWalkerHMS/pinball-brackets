@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Tournament, TournamentFormData } from "@/lib/types";
+import { getCurrentSeason } from "@/lib/season";
 
 const US_STATES = [
   "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado",
@@ -33,7 +34,7 @@ export default function TournamentForm({
   const [formData, setFormData] = useState<TournamentFormData>({
     name: tournament?.name || "",
     state: tournament?.state || "Michigan",
-    year: tournament?.year || new Date().getFullYear(),
+    year: tournament?.year || getCurrentSeason(),
     start_date: tournament?.start_date
       ? formatDateTimeLocal(tournament.start_date)
       : "",

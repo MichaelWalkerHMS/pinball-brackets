@@ -6,6 +6,8 @@ import type { DashboardBracket } from "@/lib/types";
 
 interface MyBracketsTableProps {
   brackets: DashboardBracket[];
+  /** False when there are no tournaments to create a bracket for yet */
+  canCreate?: boolean;
 }
 
 interface TournamentGroup {
@@ -57,7 +59,10 @@ function LockIcon({ className }: { className?: string }) {
   );
 }
 
-export default function MyBracketsTable({ brackets }: MyBracketsTableProps) {
+export default function MyBracketsTable({
+  brackets,
+  canCreate = true,
+}: MyBracketsTableProps) {
   // Group brackets by tournament
   const tournamentGroups = useMemo(() => {
     const groups = new Map<string, TournamentGroup>();
@@ -98,8 +103,10 @@ export default function MyBracketsTable({ brackets }: MyBracketsTableProps) {
   if (brackets.length === 0) {
     return (
       <div className="text-center py-8 text-[rgb(var(--color-text-secondary))]">
-        <p>You haven&apos;t created any brackets yet.</p>
-        <p className="text-sm mt-1">Use the form below to create your first bracket!</p>
+        <p>You haven&apos;t created any brackets yet this year.</p>
+        {canCreate && (
+          <p className="text-sm mt-1">Use the form below to create your first bracket!</p>
+        )}
       </div>
     );
   }

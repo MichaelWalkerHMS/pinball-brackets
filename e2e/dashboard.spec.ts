@@ -226,6 +226,30 @@ test.describe('Dashboard', () => {
   })
 })
 
+test.describe("Dashboard - Last Year's Brackets", () => {
+  test('logged in user can open last year and get back', async ({ page }) => {
+    await login(page)
+    await verifyLoggedIn(page)
+
+    await page.getByRole('link', { name: "See last year's brackets" }).click()
+    await expect(page).toHaveURL('/last-year')
+    await expect(page.getByRole('heading', { name: /\d{4} Championships/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Leaderboards' })).toBeVisible()
+
+    await page.getByRole('link', { name: /Back/ }).click()
+    await expect(page.getByRole('heading', { name: 'Create New Bracket' })).toBeVisible()
+  })
+
+  test('logged out user is not offered last year and is sent to log in', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Explore Tournaments' })).toBeVisible()
+    await expect(page.getByRole('link', { name: "See last year's brackets" })).toHaveCount(0)
+
+    await page.goto('/last-year')
+    await expect(page).toHaveURL('/login')
+  })
+})
+
 test.describe('Dashboard - My Brackets Table', () => {
   test.beforeEach(async ({ page }) => {
     await login(page)

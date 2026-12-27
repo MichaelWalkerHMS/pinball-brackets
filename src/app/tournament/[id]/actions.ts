@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { getSeason } from "@/lib/season";
 import type { SaveBracketInput, LoadBracketResult, Bracket, Pick, LeaderboardEntry, DashboardBracket } from "@/lib/types";
 
 /**
@@ -269,7 +270,7 @@ export async function getLeaderboard(
 /**
  * Load all brackets for the current user across all tournaments (for dashboard)
  */
-export async function loadUserBrackets(): Promise<DashboardBracket[]> {
+export async function loadUserBrackets(season: number): Promise<DashboardBracket[]> {
   const supabase = await createClient();
 
   const {
@@ -281,7 +282,7 @@ export async function loadUserBrackets(): Promise<DashboardBracket[]> {
   }
 
   // Fetch all brackets with tournament info and pick counts
-  const { data: brackets, error } = await supabase
+  const { data: allBrackets, error } = await supabase
     .from("brackets")
     .select(`
       id,
@@ -295,6 +296,7 @@ export async function loadUserBrackets(): Promise<DashboardBracket[]> {
         name,
         state,
         year,
+        start_date,
         player_count,
         status
       )
@@ -302,9 +304,15 @@ export async function loadUserBrackets(): Promise<DashboardBracket[]> {
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
-  if (error || !brackets) {
+  if (error || !allBrackets) {
     return [];
   }
+
+  // Keep only the requested season before doing the per-tournament lookups below
+  const brackets = allBrackets.filter((b) => {
+    const tournament = Array.isArray(b.tournaments) ? b.tournaments[0] : b.tournaments;
+    return tournament && getSeason(tournament.start_date) === season;
+  });
 
   // Get pick counts for each bracket
   const bracketIds = brackets.map((b) => b.id);

@@ -12,9 +12,11 @@
 export interface MatchPlayTournament {
   tournamentId: number;
   name: string;
-  status: 'created' | 'started' | 'completed';
+  status: 'created' | 'planned' | 'started' | 'completed';
   startDate: string | null;
   endDate: string | null;
+  /** Scheduled start in UTC. The API sends this rather than startDate. */
+  startUtc?: string | null;
   type: string; // e.g., 'bracket', 'group_knockout', etc.
   organizerId: number;
   venueId: number | null;

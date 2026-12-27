@@ -13,6 +13,9 @@ export {
   mockOpenTournament,
 } from './tournaments'
 
+// Match Play API
+export { createMatchPlayTournament } from './matchplay'
+
 // Players
 export {
   createMockPlayers,

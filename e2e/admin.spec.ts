@@ -2,7 +2,7 @@ import { expect, logIn, test } from './fixtures/test'
 
 test('admin pages are closed to everyone else', async ({ page, newTournament }) => {
   const { id } = await newTournament()
-  const pages = ['/admin', '/admin/tournament/new', `/admin/tournament/${id}`, '/admin/content', '/admin/feedback']
+  const pages = ['/admin', '/admin/tournament/new', '/admin/import', `/admin/tournament/${id}`, '/admin/content', '/admin/feedback']
 
   for (const path of pages) {
     await page.goto(path)

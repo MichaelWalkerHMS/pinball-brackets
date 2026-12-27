@@ -3,19 +3,7 @@
 import { useState } from "react";
 import type { Tournament, TournamentFormData } from "@/lib/types";
 import { getCurrentSeason, getSeason } from "@/lib/season";
-
-const US_STATES = [
-  "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado",
-  "Connecticut", "Delaware", "Florida", "Georgia", "Hawaii", "Idaho",
-  "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana",
-  "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota",
-  "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada",
-  "New Hampshire", "New Jersey", "New Mexico", "New York",
-  "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon",
-  "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota",
-  "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington",
-  "West Virginia", "Wisconsin", "Wyoming"
-];
+import { STATES } from "@/lib/states";
 
 interface TournamentFormProps {
   tournament?: Tournament; // If provided, we're editing
@@ -158,7 +146,7 @@ export default function TournamentForm({
             htmlFor="state"
             className="block text-sm font-medium text-[rgb(var(--color-text-secondary))] mb-1"
           >
-            State
+            State/Province
           </label>
           <select
             id="state"
@@ -167,8 +155,8 @@ export default function TournamentForm({
             className="w-full px-3 py-2 border border-[rgb(var(--color-border-secondary))] rounded-lg focus:outline-none focus:ring-2 focus:ring-[rgb(var(--color-accent-primary))] bg-[rgb(var(--color-bg-primary))] text-[rgb(var(--color-text-primary))]"
             required
           >
-            <option value="">Select State...</option>
-            {US_STATES.map((state) => (
+            <option value="">Select State/Province...</option>
+            {STATES.map((state) => (
               <option key={state} value={state}>{state}</option>
             ))}
           </select>

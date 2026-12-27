@@ -10,8 +10,6 @@
     "lint": "eslint .",
     "db:start": "tsx src/scripts/local-db.ts start",
     "db:stop": "tsx src/scripts/local-db.ts stop",
-    "import-states": "tsx src/scripts/import-state-tournaments.ts",
-    "import-states:dry": "tsx src/scripts/import-state-tournaments.ts --dry-run",
     "test": "vitest run",
     "test:db": "vitest run --config vitest.db.config.ts",
     "test:watch": "vitest",

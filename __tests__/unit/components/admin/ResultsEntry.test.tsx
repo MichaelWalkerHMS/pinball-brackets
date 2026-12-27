@@ -149,6 +149,22 @@ describe('ResultsEntry final score', () => {
     expect(screen.queryByText(/Final score not saved/)).not.toBeInTheDocument()
   })
 
+  it('drops a half-entered score when the result is cleared', async () => {
+    const user = renderResults(ROUNDS.SEMIS)
+    await openRound(user, /^Finals/)
+
+    await user.click(screen.getByRole('button', { name: /Player 1$/ }))
+    await user.type(winnerBox(), '4')
+    await user.click(screen.getByTitle('Clear result'))
+
+    expect(screen.queryByText(/Final score not saved/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Player 2$/ }))
+    expect(saveResult).toHaveBeenLastCalledWith(
+      mockTournament.id, ROUNDS.FINALS, 0, 2, 1, undefined, undefined
+    )
+  })
+
   it('resets the boxes when the saved result changes underneath them', async () => {
     const user = renderResults()
     await openRound(user, /^Finals/)

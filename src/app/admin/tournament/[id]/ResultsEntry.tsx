@@ -456,10 +456,7 @@ export default function ResultsEntry({
           return (
             <button
               key={round}
-              onClick={() => {
-                setActiveRound(round);
-                setError(null);
-              }}
+              onClick={() => setActiveRound(round)}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                 activeRound === round
                   ? "bg-[rgb(var(--color-accent-primary))] text-white"
@@ -510,7 +507,6 @@ export default function ResultsEntry({
                 getPlayerName={getPlayerName}
                 onSave={handleSaveResult}
                 onDelete={handleDeleteResult}
-                onError={setError}
                 isSaving={saving === getPickKey(activeRound, position)}
                 isFinal={activeRound === ROUNDS.FINALS}
               />
@@ -536,7 +532,6 @@ interface MatchResultInputProps {
     loserGames?: number
   ) => void;
   onDelete: (position: number) => void;
-  onError: (message: string | null) => void;
   isSaving: boolean;
   isFinal: boolean;
 }
@@ -548,7 +543,6 @@ function MatchResultInput({
   getPlayerName,
   onSave,
   onDelete,
-  onError,
   isSaving,
   isFinal,
 }: MatchResultInputProps) {
@@ -561,20 +555,27 @@ function MatchResultInput({
       : (existingResult?.loser_games ?? undefined);
   const [winnerGames, setWinnerGames] = useState(savedWinnerGames);
   const [loserGames, setLoserGames] = useState(savedLoserGames);
-
-  // When the saved score changes (e.g. the result is cleared), update the boxes
-  const [prevSaved, setPrevSaved] = useState({ savedWinnerGames, savedLoserGames });
-  if (
-    prevSaved.savedWinnerGames !== savedWinnerGames ||
-    prevSaved.savedLoserGames !== savedLoserGames
-  ) {
-    setPrevSaved({ savedWinnerGames, savedLoserGames });
-    setWinnerGames(savedWinnerGames);
-    setLoserGames(savedLoserGames);
-  }
+  const [scoreError, setScoreError] = useState<string | null>(null);
 
   const canEnterResult = topSeed !== null && bottomSeed !== null;
   const hasResult = existingResult !== undefined;
+
+  // When the result is cleared or its saved score changes, update the boxes
+  const [prevSaved, setPrevSaved] = useState({
+    hasResult,
+    savedWinnerGames,
+    savedLoserGames,
+  });
+  if (
+    prevSaved.hasResult !== hasResult ||
+    prevSaved.savedWinnerGames !== savedWinnerGames ||
+    prevSaved.savedLoserGames !== savedLoserGames
+  ) {
+    setPrevSaved({ hasResult, savedWinnerGames, savedLoserGames });
+    setWinnerGames(savedWinnerGames);
+    setLoserGames(savedLoserGames);
+    setScoreError(null);
+  }
 
   // Checked before saving, because saving can clear later results first
   function getScoreError(): string | null {
@@ -602,11 +603,9 @@ function MatchResultInput({
   function handleSelectWinner(winnerSeed: number) {
     if (!canEnterResult || isSaving) return;
 
-    const scoreError = getScoreError();
-    if (scoreError) {
-      onError(scoreError);
-      return;
-    }
+    const invalidScore = getScoreError();
+    setScoreError(invalidScore);
+    if (invalidScore) return;
 
     const loserSeed = winnerSeed === topSeed ? bottomSeed! : topSeed!;
     onSave(position, winnerSeed, loserSeed, winnerGames, loserGames);
@@ -617,9 +616,9 @@ function MatchResultInput({
     if (e.currentTarget.contains(e.relatedTarget)) return;
     if (!existingResult || isSaving) return;
 
-    const scoreError = getScoreError();
-    onError(scoreError);
-    if (scoreError) return;
+    const invalidScore = getScoreError();
+    setScoreError(invalidScore);
+    if (invalidScore) return;
     if (winnerGames === savedWinnerGames && loserGames === savedLoserGames) return;
 
     onSave(
@@ -768,6 +767,11 @@ function MatchResultInput({
           <span className="text-sm text-[rgb(var(--color-text-muted))]">Saving...</span>
         )}
       </div>
+
+      {/* Shown below the row so it can't move a button out from under a click */}
+      {scoreError && (
+        <p className="mt-2 text-sm text-[rgb(var(--color-error-text))]">{scoreError}</p>
+      )}
     </div>
   );
 }

@@ -63,3 +63,8 @@ feature-plans/add-states/.~lock.*
 # Database backups
 backups/
 *-backup-*.sql
+
+# Private test database
+local-db/.env
+local-db/supabase/.temp/
+local-db/supabase/.branches/

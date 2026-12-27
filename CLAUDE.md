@@ -83,9 +83,17 @@ The **Export database structure** workflow in GitHub Actions saves DEV's tables 
 
 Test behavior that could really break. Don't write tests for coverage, for class names, or that repeat constants. A test must never pass because it skipped its own checks.
 
-- **Unit** (`npm test`, in `__tests__/`): Vitest, React Testing Library, MSW. For pure rules and component behavior.
-- **Browser** (`npm run test:e2e`, in `e2e/`): Playwright. For journeys a user takes. CI runs them in Chromium on pull requests and `main`, using the `E2E_*` secrets.
-- **Every browser run deletes all tournament results in DEV.** `e2e/global-setup.ts` refuses any other database, and adds a Michigan tournament for the season if there is none. Stop any dev server on port 3000 first, because Playwright starts its own.
+- **Unit** (`npm test`, in `__tests__/unit/`): Vitest, React Testing Library, MSW. For pure rules and component behavior.
+- **Database** (`npm run test:db`, in `__tests__/db/`): the app's real server code against the private database. For saving, scoring and access rules. Most new tests belong here.
+- **Browser** (`npm run test:e2e`, in `e2e/`): Playwright. For the few journeys that need a real browser. Keep this suite short.
+
+Prove a new test works: break the feature, see the test fail, then put the feature back.
+
+### Private database
+
+`npm run db:start` starts Supabase in Docker with the tables from `supabase/schema.sql`, any newer migrations, and example accounts and tournaments. Run it again to reset the data. The database and browser tests refuse any other database. `npm run dev:private` runs the app on it, and `local-db/.env` has the password for `player0@example.com` to `player3@example.com` and `admin@example.com`.
+
+In a cloud session, start Docker first if it isn't running (`dockerd` in the background), and set `CHROMIUM_PATH=/opt/pw-browsers/chromium` for the browser tests.
 
 ## Working with Me
 

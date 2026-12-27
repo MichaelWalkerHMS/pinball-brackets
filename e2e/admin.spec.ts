@@ -1,50 +1,61 @@
-import { test, expect } from '@playwright/test'
-import { login, verifyLoggedIn } from './fixtures/auth'
+import { expect, logIn, test } from './fixtures/test'
 
-test.describe('Admin', () => {
-  test('admin button is NOT visible for non-admin users', async ({ page }) => {
-    // Login as regular user (e2e-test user is not an admin)
-    await login(page)
+test('admin pages are closed to everyone else', async ({ page, newTournament }) => {
+  const { id } = await newTournament()
+  const pages = ['/admin', '/admin/tournament/new', `/admin/tournament/${id}`, '/admin/content', '/admin/feedback']
 
-    // Should be on homepage
-    await expect(page).toHaveURL('/')
+  for (const path of pages) {
+    await page.goto(path)
+    await expect(page, path).toHaveURL('/login')
+  }
 
-    // Admin button should NOT be visible
-    await expect(page.getByRole('link', { name: 'Admin' })).not.toBeVisible()
+  await logIn(page)
+  await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0)
+  for (const path of pages) {
+    await page.goto(path)
+    await expect(page, path).toHaveURL('/')
+  }
+})
 
-    // But Log Out should be visible (confirming we're logged in)
-    // Use verifyLoggedIn which handles mobile hamburger menu
-    await verifyLoggedIn(page)
-  })
+test('an edited page shows up on the site', async ({ page, service }) => {
+  const { data: original } = await service.from('site_content').select('content').eq('page_slug', 'about').single()
+  const addition = `Edited by a test ${Date.now()}`
 
-  test('non-admin user is blocked from admin pages', async ({ page }) => {
-    // Login as regular user (e2e-test user is not an admin)
-    await login(page)
+  await logIn(page, 'admin')
+  await page.goto('/admin/content/about')
+  await page.getByLabel(/Content/).fill(`${original!.content}\n\n${addition}`)
+  await page.getByRole('button', { name: 'Preview' }).click()
+  await expect(page.getByText(addition)).toBeVisible()
+  await page.getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('button', { name: 'Save Changes' }).click()
+  await expect(page.getByText('Changes saved successfully!')).toBeVisible()
 
-    // Try to access admin page
-    await page.goto('/admin')
+  await page.goto('/about')
+  await expect(page.getByText(addition)).toBeVisible()
 
-    // Should be redirected away from admin (to home or login)
-    await expect(page).not.toHaveURL(/\/admin/)
-    // Could redirect to either home (/) or login (/login) depending on session state
-    await expect(page).toHaveURL(/\/(login)?$/)
-  })
+  await service.from('site_content').update({ content: original!.content }).eq('page_slug', 'about')
+})
 
-  test('unauthenticated user is redirected to login from admin', async ({ page }) => {
-    // Try to access admin without logging in
-    await page.goto('/admin')
+test('an admin can add and delete a question', async ({ page }) => {
+  const question = `Test question ${Date.now()}`
+  await logIn(page, 'admin')
+  await page.goto('/admin/content/faq')
+  await page.getByRole('button', { name: /Add New FAQ/ }).click()
+  await page.getByPlaceholder('Enter the question...').fill(question)
+  await page.getByPlaceholder('Enter the answer...').fill('An answer.')
+  await page.getByRole('button', { name: 'Add FAQ' }).click()
+  await expect(page.getByRole('button', { name: question })).toBeVisible()
 
-    // Should be redirected to login
-    await expect(page).toHaveURL('/login')
-  })
+  await page.goto('/faq')
+  await expect(page.getByText(question)).toBeVisible()
 
-  test('admin tournament page also blocks non-admin', async ({ page }) => {
-    await login(page)
+  await page.goto('/admin/content/faq')
+  page.on('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: question }).locator('..').getByRole('button', { name: /delete/i }).click()
+  await expect(page.getByRole('button', { name: question })).toHaveCount(0)
 
-    // Try to access a specific admin tournament page
-    await page.goto('/admin/tournament/new')
-
-    // Should be redirected away
-    await expect(page).not.toHaveURL(/\/admin\//)
-  })
+  // The row leaves the screen either way, so check that it's gone from the site
+  await page.goto('/faq')
+  await expect(page.getByRole('heading', { name: 'Frequently Asked Questions' })).toBeVisible()
+  await expect(page.getByText(question)).toHaveCount(0)
 })

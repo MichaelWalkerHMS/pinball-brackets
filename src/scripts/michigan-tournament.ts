@@ -1,12 +1,11 @@
 /**
- * This season's Michigan tournament for the dev database. Used by the seed script,
- * and by the E2E setup when dev doesn't have one yet.
+ * A Michigan tournament for the private test database (see local-db-seed.ts).
  */
 
 import { getCurrentSeason } from '../lib/season';
 
-// Dated in the current season, because the home page (and the E2E tests that
-// pick a tournament there) only shows this season's tournaments
+// Dated in the current season, because the home page (and the browser tests
+// that pick a tournament there) only shows this season's tournaments
 const SEASON = getCurrentSeason();
 export const TOURNAMENT_DATA = {
   name: `${SEASON} Michigan State Championship`,

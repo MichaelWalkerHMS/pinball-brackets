@@ -253,48 +253,7 @@ npm run lint
 
 ## Dev-to-Prod Workflow
 
-### Code Changes (no database changes)
-1. Create feature branch from `main`
-2. Develop and test locally (uses dev database)
-3. Push branch to origin
-4. Open PR via `gh pr create`
-5. Vercel creates preview deployment (uses dev database)
-6. **User reviews PR and tests on preview URL**
-7. **User approves and requests merge**
-8. Merge to `main` → auto-deploys to production
-
-### Database Schema Changes
-1. Make changes in DEV Supabase first (via Dashboard or SQL)
-2. Test thoroughly with your code locally
-3. Create a migration file:
-   ```bash
-   npx supabase migration new <descriptive_name>
-   ```
-4. Write SQL in the generated file (`supabase/migrations/`)
-5. Commit migration file with your code
-6. After PR merges, apply to production:
-   ```bash
-   npx supabase link --project-ref ynxmkbpdnucrbjyvovpq
-   npx supabase db push
-   ```
-
-### Useful Supabase CLI Commands
-```bash
-# Link to a project
-npx supabase link --project-ref <project-ref>
-
-# Pull schema from remote (creates migration file)
-npx supabase db pull
-
-# Push migrations to remote
-npx supabase db push
-
-# Create new migration
-npx supabase migration new <name>
-
-# Check migration status
-npx supabase migration list
-```
+See the Workflow and Database sections of `CLAUDE.md`.
 
 ## Code Conventions
 

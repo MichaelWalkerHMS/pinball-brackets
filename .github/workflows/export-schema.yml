@@ -9,40 +9,66 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency: export-schema
 
+# Two jobs, so that nothing has both the database password and write access to
+# the repository. Actions are pinned to a commit because tags can be moved.
 jobs:
   export:
     name: Export
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: dev-database
-    env:
-      DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
     steps:
       - name: Check this is DEV
+        env:
+          DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
         run: |
           case "$DEV_DB_URL" in
             *nsmositomvtlhxkghchr*) ;;
             *) echo "::error::DEV_DB_URL is missing or isn't the DEV database"; exit 1 ;;
           esac
 
-      - name: Checkout code
-        uses: actions/checkout@v4
-
       - name: Export tables, functions and access rules
-        run: npx --yes supabase@2.122.1 db dump --db-url "$DEV_DB_URL" --schema public -f supabase/schema.sql
+        env:
+          DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
+        run: |
+          mkdir -p out
+          npx --yes supabase@2.122.1 db dump --db-url "$DEV_DB_URL" --schema public -f out/schema.sql
 
       # The dump leaves out Supabase's own schemas, and with them our sign-up trigger
-      - name: Export the triggers on auth.users
+      - name: Export the triggers on auth.users and the list of applied migrations
+        env:
+          DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
         run: |
-          set -o pipefail
-          psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -At -c "select pg_get_triggerdef(oid) || ';' from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal order by tgname" > supabase/schema-auth-triggers.sql
-          psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -At -c "select version from supabase_migrations.schema_migrations order by version" > supabase/schema-migrations.txt
+          psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -At -c "select pg_get_triggerdef(oid) || ';' from pg_trigger where tgrelid = 'auth.users'::regclass and not tgisinternal order by tgname" > out/schema-auth-triggers.sql
+          psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -At -c "select version from supabase_migrations.schema_migrations order by version" > out/schema-migrations.txt
 
-      - name: Save to the automation/schema-export branch
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: schema
+          path: out/
+          if-no-files-found: error
+          retention-days: 1
+
+  save:
+    name: Save to the automation/schema-export branch
+    needs: export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: schema
+          path: supabase/
+
+      - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

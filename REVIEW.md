@@ -5,6 +5,7 @@
 ## Always check
 
 - **Access:** every server action, API route and admin page checks the user itself. Admin-only code checks `is_admin` on the server. New tables have Row Level Security, and new policies let each role do only what it needs.
+- **Input:** API routes and server actions check what they receive before using it. Never trust a value because the page limits it.
 - **Secrets:** nothing secret reaches the browser. The app never uses the Supabase service key.
 - **Results:** anything that saves, changes, deletes or clears results calls `recalculateScores()`.
 - **Migrations:** safe to run on production with real data in it, and say what they do and why.

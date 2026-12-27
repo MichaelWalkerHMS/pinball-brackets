@@ -108,7 +108,8 @@ All code changes must go through a PR for user review before merging. This ensur
 - **Stack:** Playwright (Chrome, Firefox, Safari + mobile)
 - **Run:** `npm run test:e2e` | `npm run test:e2e:ui`
 - **Location:** `e2e/` directory
-- **CI:** Temporarily disabled. The GitHub secrets still use the old single-account names (`E2E_TEST_EMAIL`), but `e2e/fixtures/auth.ts` expects per-worker accounts (`E2E_TEST_EMAIL_0`, ...) and `E2E_ADMIN_*`. Re-enable the `e2e-tests` job in `.github/workflows/ci.yml` once the secrets are fixed. Until then, run E2E locally when `.env.test` is available.
+- **CI:** Runs on pull requests and `main` (Chromium, one worker) after the type check and unit tests. The workflow passes the single-account secrets (`E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_TEST_USER_ID`) as worker 0's account. Tests that log in as an admin also need `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`.
+- **Database:** Every run, local or CI, deletes all tournament results in the database it uses. `e2e/global-setup.ts` refuses to run against anything but DEV.
 
 ### E2E Test Requirements
 - **New features:** Must include E2E test for the user journey

@@ -2,6 +2,22 @@ import { createClient } from '@supabase/supabase-js'
 import * as dotenv from 'dotenv'
 import path from 'path'
 
+// The only database these tests may touch. Setup deletes every tournament result.
+const DEV_SUPABASE_HOST = 'nsmositomvtlhxkghchr.supabase.co'
+
+/**
+ * Throw unless the URL points at the dev database.
+ * The URL itself is left out of the error because CI logs are public.
+ */
+function assertDevDatabase(supabaseUrl: string): void {
+  if (!URL.canParse(supabaseUrl) || new URL(supabaseUrl).host !== DEV_SUPABASE_HOST) {
+    throw new Error(
+      'Refusing to run E2E tests: NEXT_PUBLIC_SUPABASE_URL is not the dev database ' +
+      `(expected https://${DEV_SUPABASE_HOST}).`
+    )
+  }
+}
+
 /**
  * Collect all test user IDs from environment variables.
  * Looks for E2E_TEST_USER_ID_0, E2E_TEST_USER_ID_1, etc.
@@ -25,7 +41,16 @@ export default async function globalSetup() {
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY
   const testUserIds = getTestUserIds()
 
+  if (supabaseUrl) {
+    assertDevDatabase(supabaseUrl)
+  }
+
   if (!supabaseUrl || !supabaseServiceKey || testUserIds.length === 0) {
+    if (process.env.CI) {
+      throw new Error(
+        'Missing E2E secrets: need NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_KEY and E2E_TEST_USER_ID'
+      )
+    }
     console.warn(
       'Skipping test user cleanup - missing environment variables.\n' +
       'For full E2E tests, ensure .env.test contains:\n' +

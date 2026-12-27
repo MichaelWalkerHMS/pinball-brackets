@@ -44,6 +44,23 @@ export async function removeTestMarkers(supabase: ServiceClient, slug: string): 
   return cleaned
 }
 
+const TEST_QUESTION_PREFIX = 'E2E Test Question'
+
+export function createTestQuestion(): string {
+  return `${TEST_QUESTION_PREFIX} ${Date.now()}`
+}
+
+/** Delete test questions a crashed run left behind, but not ones an overlapping run is using. */
+export async function deleteOldTestFAQs(supabase: ServiceClient): Promise<void> {
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+  const { error } = await supabase
+    .from('faq_items')
+    .delete()
+    .like('question', `${TEST_QUESTION_PREFIX}%`)
+    .lt('created_at', oneHourAgo)
+  if (error) throw new Error(`Could not clean up old FAQ items: ${error.message}`)
+}
+
 export async function deleteFAQByQuestion(supabase: ServiceClient, question: string): Promise<void> {
   const { error } = await supabase.from('faq_items').delete().eq('question', question)
   if (error) throw new Error(`Could not clean up FAQ item: ${error.message}`)

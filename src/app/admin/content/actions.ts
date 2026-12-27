@@ -6,9 +6,16 @@ import type { FAQItem } from "@/lib/types";
 import { logger, LogContext } from "@/lib/logger";
 
 // Content length limits (in characters)
+const MAX_PAGE_TITLE_LENGTH = 200;
 const MAX_PAGE_CONTENT_LENGTH = 100_000; // ~100KB for page content
 const MAX_FAQ_QUESTION_LENGTH = 500;
 const MAX_FAQ_ANSWER_LENGTH = 10_000; // ~10KB for FAQ answers
+
+function checkLength(field: string, value: string, max: number): string | null {
+  return value.length > max
+    ? `${field} exceeds maximum length of ${max.toLocaleString()} characters`
+    : null;
+}
 
 /**
  * Verify the current user is an admin.
@@ -47,10 +54,11 @@ export async function updatePageContent(
   content: string
 ): Promise<{ success?: boolean; error?: string }> {
   // Validate content length
-  if (content.length > MAX_PAGE_CONTENT_LENGTH) {
-    return {
-      error: `Content exceeds maximum length of ${MAX_PAGE_CONTENT_LENGTH.toLocaleString()} characters`,
-    };
+  const lengthError =
+    checkLength("Title", title, MAX_PAGE_TITLE_LENGTH) ??
+    checkLength("Content", content, MAX_PAGE_CONTENT_LENGTH);
+  if (lengthError) {
+    return { error: lengthError };
   }
 
   const auth = await requireAdmin();
@@ -93,15 +101,11 @@ export async function addFAQItem(
   answer: string
 ): Promise<{ item?: FAQItem; error?: string }> {
   // Validate content length
-  if (question.length > MAX_FAQ_QUESTION_LENGTH) {
-    return {
-      error: `Question exceeds maximum length of ${MAX_FAQ_QUESTION_LENGTH} characters`,
-    };
-  }
-  if (answer.length > MAX_FAQ_ANSWER_LENGTH) {
-    return {
-      error: `Answer exceeds maximum length of ${MAX_FAQ_ANSWER_LENGTH.toLocaleString()} characters`,
-    };
+  const lengthError =
+    checkLength("Question", question, MAX_FAQ_QUESTION_LENGTH) ??
+    checkLength("Answer", answer, MAX_FAQ_ANSWER_LENGTH);
+  if (lengthError) {
+    return { error: lengthError };
   }
 
   const auth = await requireAdmin();
@@ -153,15 +157,11 @@ export async function updateFAQItem(
   answer: string
 ): Promise<{ success?: boolean; error?: string }> {
   // Validate content length
-  if (question.length > MAX_FAQ_QUESTION_LENGTH) {
-    return {
-      error: `Question exceeds maximum length of ${MAX_FAQ_QUESTION_LENGTH} characters`,
-    };
-  }
-  if (answer.length > MAX_FAQ_ANSWER_LENGTH) {
-    return {
-      error: `Answer exceeds maximum length of ${MAX_FAQ_ANSWER_LENGTH.toLocaleString()} characters`,
-    };
+  const lengthError =
+    checkLength("Question", question, MAX_FAQ_QUESTION_LENGTH) ??
+    checkLength("Answer", answer, MAX_FAQ_ANSWER_LENGTH);
+  if (lengthError) {
+    return { error: lengthError };
   }
 
   const auth = await requireAdmin();

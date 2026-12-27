@@ -79,6 +79,8 @@ export default function ResultsEntry({
           skipped: data.skipped,
           byRound: data.byRound,
         });
+        // A sync can save some results and fail on others
+        if (data.error) setError(data.error);
         // Refresh server data - useEffect will sync local state
         router.refresh();
       }

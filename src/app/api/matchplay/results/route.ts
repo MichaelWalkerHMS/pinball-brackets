@@ -150,7 +150,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
   }
 
   // Save results to database (upsert to handle re-syncs)
-  let importedCount = 0;
+  const imported: typeof results = [];
   const errors: string[] = [];
 
   for (const result of results) {
@@ -170,14 +170,20 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
     );
 
     if (upsertError) {
+      logger.error(LogContext.MATCH_PLAY, 'Failed to save synced result', {
+        tournamentId,
+        round: result.round,
+        matchPosition: result.match_position,
+        error: upsertError,
+      });
       errors.push(`Round ${result.round}, Position ${result.match_position}: ${upsertError.message}`);
     } else {
-      importedCount++;
+      imported.push(result);
     }
   }
 
   // If tournament was upcoming and we imported results, transition to in_progress
-  if (tournament.status === 'upcoming' && importedCount > 0) {
+  if (tournament.status === 'upcoming' && imported.length > 0) {
     const { error: statusError } = await supabase
       .from('tournaments')
       .update({ status: 'in_progress' })
@@ -195,7 +201,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
   await recalculateScores(tournamentId);
 
   // Build response with counts by round
-  const roundCounts = countResultsByRound(results);
+  const roundCounts = countResultsByRound(imported);
   const byRound: Record<string, number> = {};
   for (const [round, count] of Object.entries(roundCounts)) {
     const roundName = ROUND_NAMES[parseInt(round)] || `Round ${round}`;
@@ -206,7 +212,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<SyncResul
 
   return NextResponse.json({
     success: errors.length === 0,
-    imported: importedCount,
+    imported: imported.length,
     skipped: skipped.length,
     byRound,
     error: errors.length > 0 ? `Some results failed: ${errors.join('; ')}` : undefined,

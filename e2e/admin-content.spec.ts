@@ -3,7 +3,9 @@ import { loginAsAdmin, verifyLoggedIn } from './fixtures/auth'
 import {
   createServiceClient,
   createTestMarker,
+  createTestQuestion,
   deleteFAQByQuestion,
+  deleteOldTestFAQs,
   removeTestMarkers,
 } from './fixtures/content'
 
@@ -84,8 +86,9 @@ test.describe('Admin CMS', () => {
     test.describe('FAQ', () => {
       let question: string
 
-      test.beforeEach(() => {
-        question = `E2E Test Question ${Date.now()}`
+      test.beforeEach(async () => {
+        await deleteOldTestFAQs(supabase!)
+        question = createTestQuestion()
       })
 
       test.afterEach(async () => {

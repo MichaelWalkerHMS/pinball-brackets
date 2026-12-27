@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { logger, LogContext } from "@/lib/logger";
 import type { Tournament, Player, Result } from "@/lib/types";
 import TournamentOverview from "./TournamentOverview";
 import PlayerManagement from "./PlayerManagement";
@@ -45,12 +46,21 @@ export default async function TournamentAdminPage({
     .eq("tournament_id", id);
 
   // Fetch results
-  const { data: results } = await supabase
+  const { data: results, error: resultsError } = await supabase
     .from("results")
     .select("*")
     .eq("tournament_id", id)
     .order("round", { ascending: true })
     .order("match_position", { ascending: true });
+
+  // An empty list would look like no results exist, and skip the warning about clearing later rounds
+  if (resultsError) {
+    logger.error(LogContext.TOURNAMENT_RESULTS, "Failed to fetch results", {
+      tournamentId: id,
+      error: resultsError,
+    });
+    throw new Error("Failed to load tournament results");
+  }
 
   const typedTournament = tournament as Tournament;
   const typedPlayers = (players || []) as Player[];

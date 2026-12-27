@@ -1,5 +1,6 @@
+import { use, useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import ResultsEntry from '@/app/admin/tournament/[id]/ResultsEntry'
@@ -75,6 +76,31 @@ describe('ResultsEntry Match Play sync', () => {
     await user.click(screen.getByRole('button', { name: /Sync from Match Play/ }))
     await screen.findByText(/^Imported/)
 
+    expect(screen.getByPlaceholderText('L')).toHaveValue(3)
+  })
+
+  it('locks the results until the refreshed data arrives', async () => {
+    mockSync({ success: true, imported: 1, skipped: 0, byRound: { Finals: 1 } })
+    let deliver!: (results: Result[]) => void
+    const refreshed = new Promise<Result[]>((resolve) => (deliver = resolve))
+    const oldResults = syncedResults.filter((r) => r.round !== ROUNDS.FINALS)
+    // Suspends inside the refresh transition, like a real router.refresh()
+    function RefreshingPage() {
+      const [pending, setPending] = useState<Promise<Result[]> | null>(null)
+      refresh.mockImplementation(() => setPending(refreshed))
+      return page(pending ? use(pending) : oldResults)
+    }
+    const user = userEvent.setup()
+    render(<RefreshingPage />)
+    await user.click(screen.getByRole('button', { name: /^Finals/ }))
+    await user.click(screen.getByRole('button', { name: /Sync from Match Play/ }))
+    await screen.findByText(/^Imported/)
+
+    const winnerButton = screen.getByRole('button', { name: /Player 2$/ })
+    expect(winnerButton).toBeDisabled()
+
+    await act(async () => deliver(syncedResults))
+    expect(screen.getByRole('button', { name: /Player 2$/ })).toBeEnabled()
     expect(screen.getByPlaceholderText('L')).toHaveValue(3)
   })
 

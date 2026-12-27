@@ -456,7 +456,10 @@ export default function ResultsEntry({
           return (
             <button
               key={round}
-              onClick={() => setActiveRound(round)}
+              onClick={() => {
+                setActiveRound(round);
+                setError(null);
+              }}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                 activeRound === round
                   ? "bg-[rgb(var(--color-accent-primary))] text-white"
@@ -714,7 +717,7 @@ function MatchResultInput({
               max="4"
               value={winnerGames ?? ""}
               onChange={(e) =>
-                setWinnerGames(e.target.value ? parseInt(e.target.value) : undefined)
+                setWinnerGames(e.target.value ? Number(e.target.value) : undefined)
               }
               disabled={isSaving}
               className="w-14 px-2 py-1 border border-[rgb(var(--color-border-primary))] rounded text-center bg-[rgb(var(--color-bg-primary))] text-[rgb(var(--color-text-primary))]"
@@ -727,7 +730,7 @@ function MatchResultInput({
               max="3"
               value={loserGames ?? ""}
               onChange={(e) =>
-                setLoserGames(e.target.value ? parseInt(e.target.value) : undefined)
+                setLoserGames(e.target.value ? Number(e.target.value) : undefined)
               }
               disabled={isSaving}
               className="w-14 px-2 py-1 border border-[rgb(var(--color-border-primary))] rounded text-center bg-[rgb(var(--color-bg-primary))] text-[rgb(var(--color-text-primary))]"

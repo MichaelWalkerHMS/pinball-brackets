@@ -139,6 +139,16 @@ describe('ResultsEntry final score', () => {
     expect(screen.queryByText(/Final score not saved/)).not.toBeInTheDocument()
   })
 
+  it('clears the score error when switching rounds', async () => {
+    const user = renderResults()
+    await openRound(user, /^Finals/)
+
+    await user.clear(loserBox())
+    await openRound(user, /^Semifinals/)
+
+    expect(screen.queryByText(/Final score not saved/)).not.toBeInTheDocument()
+  })
+
   it('resets the boxes when the saved result changes underneath them', async () => {
     const user = renderResults()
     await openRound(user, /^Finals/)

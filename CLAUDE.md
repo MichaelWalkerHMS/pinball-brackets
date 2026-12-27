@@ -73,8 +73,8 @@ Fix the findings you can confirm, then re-check only the fix. Stop after two rou
 
 Use version 2 of the Supabase tool (`npx supabase@2`). Version 3 rejects this repo's `config.toml`.
 
-1. Create the migration with `npx supabase@2 migration new <name>` and commit it with the code that needs it.
-2. Before merging, apply it to DEV: `npx supabase@2 link --project-ref nsmositomvtlhxkghchr`, check that `cat supabase/.temp/project-ref` prints the DEV ref, then `npx supabase@2 db push`.
+1. Create the migration with `npx supabase@2 migration new <name>` and commit it with the code that needs it. Test it with `npm run db:start` and `npm run test:db`.
+2. The **Apply database changes to dev** workflow in GitHub Actions applies it to DEV when it reaches `main`. If the preview needs it before merging, run that workflow by hand with the branch's name.
 3. After merging, the user applies it to PROD in Supabase's SQL editor. Give them one script with the change and the line that records the migration in `supabase_migrations.schema_migrations`.
 
 The **Export database structure** workflow in GitHub Actions saves DEV's tables and access rules, without data, to the `automation/schema-export` branch.

@@ -451,11 +451,17 @@ export async function saveResult(
   loserGames?: number
 ) {
   // Validate game counts (best-of-7 format: first to 4 wins)
-  if (winnerGames !== undefined && winnerGames > 4) {
-    return { error: "Winner games cannot exceed 4" };
+  if (
+    winnerGames !== undefined &&
+    !(Number.isInteger(winnerGames) && winnerGames >= 1 && winnerGames <= 4)
+  ) {
+    return { error: "Winner games must be 1 to 4" };
   }
-  if (loserGames !== undefined && loserGames > 3) {
-    return { error: "Loser games cannot exceed 3" };
+  if (
+    loserGames !== undefined &&
+    !(Number.isInteger(loserGames) && loserGames >= 0 && loserGames <= 3)
+  ) {
+    return { error: "Loser games must be 0 to 3" };
   }
 
   const auth = await requireAdmin();

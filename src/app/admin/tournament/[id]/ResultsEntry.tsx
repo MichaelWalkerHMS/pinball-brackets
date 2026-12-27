@@ -507,6 +507,7 @@ export default function ResultsEntry({
                 getPlayerName={getPlayerName}
                 onSave={handleSaveResult}
                 onDelete={handleDeleteResult}
+                onError={setError}
                 isSaving={saving === getPickKey(activeRound, position)}
                 isFinal={activeRound === ROUNDS.FINALS}
               />
@@ -532,6 +533,7 @@ interface MatchResultInputProps {
     loserGames?: number
   ) => void;
   onDelete: (position: number) => void;
+  onError: (message: string | null) => void;
   isSaving: boolean;
   isFinal: boolean;
 }
@@ -543,6 +545,7 @@ function MatchResultInput({
   getPlayerName,
   onSave,
   onDelete,
+  onError,
   isSaving,
   isFinal,
 }: MatchResultInputProps) {
@@ -570,8 +573,37 @@ function MatchResultInput({
   const canEnterResult = topSeed !== null && bottomSeed !== null;
   const hasResult = existingResult !== undefined;
 
+  // Checked before saving, because saving can clear later results first
+  function getScoreError(): string | null {
+    if (!isFinal) return null;
+
+    const noScoreYet =
+      savedWinnerGames === undefined &&
+      winnerGames === undefined &&
+      loserGames === undefined;
+    const isValid =
+      winnerGames !== undefined &&
+      loserGames !== undefined &&
+      Number.isInteger(winnerGames) &&
+      Number.isInteger(loserGames) &&
+      winnerGames >= 1 &&
+      winnerGames <= 4 &&
+      loserGames >= 0 &&
+      loserGames <= 3;
+
+    return noScoreYet || isValid
+      ? null
+      : "Final score not saved. Enter 1-4 games for the winner and 0-3 for the loser.";
+  }
+
   function handleSelectWinner(winnerSeed: number) {
     if (!canEnterResult || isSaving) return;
+
+    const scoreError = getScoreError();
+    if (scoreError) {
+      onError(scoreError);
+      return;
+    }
 
     const loserSeed = winnerSeed === topSeed ? bottomSeed! : topSeed!;
     onSave(position, winnerSeed, loserSeed, winnerGames, loserGames);
@@ -580,23 +612,11 @@ function MatchResultInput({
   // Save both scores together, once focus leaves the pair of boxes
   function handleScoresBlur(e: FocusEvent<HTMLDivElement>) {
     if (e.currentTarget.contains(e.relatedTarget)) return;
-    // Switching windows also fires blur, but the box stays the active element
-    if (e.currentTarget.contains(document.activeElement)) return;
     if (!existingResult || isSaving) return;
 
-    // An incomplete or out-of-range score can't be saved, so go back to the saved one
-    if (
-      winnerGames === undefined ||
-      winnerGames < 1 ||
-      winnerGames > 4 ||
-      loserGames === undefined ||
-      loserGames < 0 ||
-      loserGames > 3
-    ) {
-      setWinnerGames(savedWinnerGames);
-      setLoserGames(savedLoserGames);
-      return;
-    }
+    const scoreError = getScoreError();
+    onError(scoreError);
+    if (scoreError) return;
     if (winnerGames === savedWinnerGames && loserGames === savedLoserGames) return;
 
     onSave(

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { logger, LogContext } from "@/lib/logger";
 import { getSeason } from "@/lib/season";
 import type { SaveBracketInput, LoadBracketResult, Bracket, Pick, LeaderboardEntry, DashboardBracket } from "@/lib/types";
 
@@ -305,7 +306,7 @@ export async function loadUserBrackets(season: number): Promise<DashboardBracket
     .order("created_at", { ascending: false });
 
   if (error || !allBrackets) {
-    console.error("Error loading user brackets:", error);
+    logger.error(LogContext.TOURNAMENT, "Failed to load user brackets", { season, error });
     return [];
   }
 

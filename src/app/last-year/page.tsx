@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import ResponsiveHeader from "@/components/ResponsiveHeader";
 import { MyBracketsTable } from "@/components/dashboard";
 import { loadUserBrackets } from "@/app/tournament/[id]/actions";
+import { logger, LogContext } from "@/lib/logger";
 import { getCurrentSeason, getSeason } from "@/lib/season";
 import type { Tournament } from "@/lib/types";
 
@@ -32,7 +33,7 @@ export default async function LastYearPage() {
     .order("name");
 
   if (error) {
-    console.error("Error loading last season's tournaments:", error);
+    logger.error(LogContext.TOURNAMENT, "Failed to load last season's tournaments", { season, error });
   }
 
   const tournaments = (
